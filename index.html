@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AIS">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<title>Тренажёр AIS</title>
+<meta name="claude:search" content="Тренажёр с интервальными повторениями для подготовки к техническим собеседованиям во Франции по сетям, системам и кибербезопасности: 29 модулей с коротким конспектом, который открывается перед первой карточкой модуля. Человек выбирает варианты, вписывает порты и команды, считает подсети, расставляет шаги и пишет ответы на вопросы собеседования; ошибки возвращаются в той же сессии и по формуле SM-2. Строгое чистое оформление: белый или чёрный фон на выбор, один синий акцент.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0b);--ink:light-dark(#141414,#ececec);--mute:light-dark(#5c5f66,#a3a3a3);--line:light-dark(#e2e2e2,#2b2b2b);
+--blue:light-dark(#1f4fd8,#86a6ff);--red:light-dark(#c62828,#ff7a7a);--ok:light-dark(#157347,#4cc38a);--acc:light-dark(#9a5700,#f0b44c);--card:light-dark(#ffffff,#141414);--soft:light-dark(#f4f4f5,#1d1d1d);
+--on:light-dark(#ffffff,#0b0b0b);--f:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+html:root[data-look=light]{color-scheme:light}html:root[data-look=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--f);overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--blue)}
+h1,h2{font-family:var(--f);font-weight:700;line-height:1.15;margin:0 0 .45em;color:var(--ink);letter-spacing:-.01em}
+h1{font-size:clamp(26px,3.4vw,36px)}
+h2{font-size:22px}
+h3{font-size:16px;font-weight:700;margin:0 0 .5em}
+code{font-family:ui-monospace,Consolas,monospace;background:var(--soft);border-radius:6px;padding:0 5px;font-size:.92em;overflow-wrap:anywhere}
+kbd{font:600 12px/1 var(--f);border:1px solid var(--line);border-radius:5px;padding:3px 6px;color:var(--mute)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.mute{color:var(--mute)}.small{font-size:14px}
+[hidden]{display:none!important}
+claude-header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px max(16px,calc((100vw - 1180px)/2));background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line)}
+.brand{font:700 20px/1 var(--f);margin-right:auto;white-space:nowrap}
+nav{display:flex;gap:2px;flex-wrap:wrap}
+nav a{color:var(--mute);text-decoration:none;padding:9px 12px;border-radius:8px;font-weight:500;font-size:15px}
+nav a:hover{color:var(--ink)}
+nav a.on{color:var(--ink);background:var(--soft);font-weight:600}
+main{max-width:1180px;margin:0 auto;padding:28px max(16px,calc(4vw + 12px)) 64px}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+.nums{display:flex;gap:32px;flex-wrap:wrap;margin:16px 0 18px}
+.nums div{display:flex;flex-direction:column}
+.nums b{font:700 clamp(34px,4.5vw,46px)/1 var(--f)}
+.nums span{color:var(--mute);font-size:14px;margin-top:6px}
+#n-rev{color:var(--ok)}#n-learn{color:var(--acc)}#n-new{color:var(--blue)}
+.cur{background:var(--soft);border-radius:12px;padding:14px 16px;margin:6px 0 14px}
+.cur .k{display:block;font-size:14px;color:var(--mute)}
+.cur b{display:block;font:600 20px/1.3 var(--f);color:var(--ink);margin:4px 0}
+.cur .link{padding:4px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.row>b{font-weight:500;color:var(--mute);font-size:14px;min-width:96px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:44px;font-size:15px}
+.chip:hover{border-color:var(--mute)}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.chip small{opacity:.7;margin-left:6px}
+.big{display:block;width:100%;margin-top:16px;border:0;border-radius:12px;background:var(--blue);color:var(--on);font:600 19px/1 var(--f);padding:18px}
+.big:disabled{opacity:.45;cursor:default}
+details.mods{margin:12px 0;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+details.mods summary{cursor:pointer;color:var(--mute);font-size:15px;min-height:28px}
+.modchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.modchips .chip{font-size:14px;padding:7px 12px}
+.cols{display:flex;align-items:flex-end;gap:4px;height:110px;margin:8px 0 4px}
+.cols div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:var(--mute)}
+.cols i{display:block;width:100%;background:var(--blue);border-radius:3px 3px 0 0;min-height:2px;opacity:.75}
+.axis{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.streak{font:700 40px/1 var(--f);color:var(--ink)}
+#sync,#p-sync{font-size:14px;color:var(--mute);margin-top:12px}
+/* занятие */
+.sbar{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:14px;color:var(--mute);font-size:15px}
+.sbar b{color:var(--ink);font-weight:600}
+#s-time.up{color:var(--red)}
+.sbar .ghost{margin-left:auto}
+.ghost{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 14px;min-height:44px}
+.ghost:hover{border-color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,3vw,32px);max-width:860px}
+.meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mute);margin-bottom:14px}
+.meta span{background:var(--soft);border-radius:999px;padding:3px 10px}
+.meta button{border:0;background:none;color:var(--blue);text-decoration:underline;font-size:14px;padding:6px 4px;margin-left:auto}
+.q{font-size:clamp(19px,2.2vw,22px);line-height:1.5;margin-bottom:18px;font-weight:500}
+.opt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin:8px 0;min-height:52px;font-size:17px}
+.opt kbd{flex:none;margin-top:2px}
+.opt:hover:not(:disabled){border-color:var(--blue)}
+.opt.sel{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.opt.right{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok);background:color-mix(in srgb,var(--ok) 9%,var(--card))}
+.opt.wrong{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red);background:color-mix(in srgb,var(--red) 8%,var(--card))}
+.opt.miss{border-color:var(--ok);border-style:dashed}
+.opt:disabled{cursor:default}
+.inrow{display:flex;gap:8px;flex-wrap:wrap}
+.inrow input{flex:1 1 260px;font-size:19px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);min-height:54px}
+.inrow input:focus,textarea:focus{border-color:var(--blue);outline:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 25%,transparent)}
+.inrow input.right{border-color:var(--ok)}.inrow input.wrong{border-color:var(--red)}
+.act{border:0;border-radius:12px;background:var(--blue);color:var(--on);font-weight:600;padding:12px 20px;min-height:54px}
+.act:disabled{opacity:.4;cursor:default}
+.seq{min-height:62px;border:1px dashed var(--line);border-radius:12px;padding:8px;margin:8px 0 12px;background:var(--soft)}
+.seq .opt,.pool .opt{margin:6px 0}
+.seq:empty::before{content:'Нажимай пункты по порядку — они встанут сюда';color:var(--mute);font-size:14px;padding:8px;display:block}
+textarea{width:100%;font-size:17px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);resize:vertical}
+.fb{margin-top:18px;border-radius:12px;padding:16px 18px;background:var(--soft);border-left:4px solid var(--line)}
+.fb.ok{border-left-color:var(--ok)}.fb.bad{border-left-color:var(--red)}.fb.mid{border-left-color:var(--acc)}
+.verdict{font:700 20px/1.2 var(--f);margin:0 0 6px}
+.fb.ok .verdict{color:var(--ok)}.fb.bad .verdict{color:var(--red)}.fb.mid .verdict{color:var(--acc)}
+.fb.oral .verdict{color:var(--ink)}
+.fb p{margin:6px 0}
+.fb .src{margin-top:10px}
+.model{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0}
+.kp label{display:flex;gap:10px;align-items:flex-start;padding:6px 0;cursor:pointer}
+.kp input{width:20px;height:20px;margin-top:3px;flex:none;accent-color:var(--ok)}
+.grades{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
+.grades.one{grid-template-columns:minmax(0,1fr)}
+@media(max-width:560px){.grades{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.g{border:0;border-radius:12px;padding:10px 8px;min-height:62px;font-weight:600;font-size:16px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.g small{font-weight:500;font-size:13px;opacity:.9}
+.g kbd{color:inherit;border-color:currentColor;opacity:.55}
+.g1{background:var(--red);color:var(--on)}.g2{background:#f2b632;color:#241a00}.g3{background:var(--ok);color:var(--on)}.g4{background:var(--blue);color:var(--on)}
+.g.rec{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--ink)}
+.link{background:none;border:0;color:var(--blue);text-decoration:underline;padding:10px 0;grid-column:1/-1;justify-self:start;text-align:left}
+#wait{max-width:860px}
+.wl{font:700 48px/1 var(--f);color:var(--ink);margin:8px 0}
+/* теория */
+.theory{max-width:76ch}
+.theory h3{margin:20px 0 6px;font-size:17px}
+.theory p{margin:8px 0}
+.theory ul{margin:6px 0;padding-left:22px}
+.theory li{margin:5px 0}
+.trap{border-left:3px solid var(--red);padding:8px 14px;background:color-mix(in srgb,var(--red) 6%,var(--card));border-radius:0 8px 8px 0}
+.fr{border-left:3px solid var(--blue);padding:8px 14px;background:color-mix(in srgb,var(--blue) 6%,var(--card));border-radius:0 8px 8px 0}
+#theory h2{font-size:clamp(24px,3vw,30px);margin-bottom:4px}
+details.tmod{border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--card)}
+details.tmod summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:space-between;align-items:baseline;padding:12px 16px;min-height:48px;font-weight:600}
+details.tmod summary small{font-weight:400;color:var(--mute);font-size:14px}
+details.tmod .theory{padding:0 18px 14px}
+.part{margin:26px 0 8px;font-size:19px}
+h3.part{margin:20px 0 4px;font-size:15px;color:var(--mute);font-weight:600}
+/* итог, прогресс */
+.tiles{display:flex;flex-wrap:wrap;gap:28px;margin:14px 0 22px}
+.tiles b{display:block;font:700 32px/1 var(--f)}
+.tiles span{color:var(--mute);font-size:14px}
+.mrow{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr) 92px;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+@media(max-width:600px){.mrow{grid-template-columns:minmax(0,1fr) 80px}.mrow .bar{grid-column:1/-1;grid-row:2}}
+.bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--soft)}
+.bar i{display:block;height:100%}
+.k-mat{background:var(--ok)}.k-yng{background:color-mix(in srgb,var(--ok) 50%,var(--card))}.k-lrn{background:var(--acc)}.k-new{background:var(--soft)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:8px 0 14px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1px solid var(--line)}
+.wrong-list li{margin:10px 0}
+.wrong-list .ans{color:var(--ok)}
+/* таблица карточек */
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.filters input,.filters select,.pref input,.pref select{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;font-size:16px}
+.filters input{flex:1 1 220px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:500;font-size:13px}
+td button{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;margin:2px;min-height:36px}
+.pref{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:10px 18px;align-items:center;margin:14px 0}
+@media(max-width:600px){.pref{grid-template-columns:minmax(0,1fr)}}
+#p-lvls label{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-right:12px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.danger{border-color:var(--red);color:var(--red)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px;z-index:9}
+.modal>div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;max-width:440px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-weight:600;padding:12px 18px;border-radius:12px;z-index:10;max-width:calc(100vw - 32px)}
+.howto p,.howto li{max-width:72ch}
+.formula{font-family:ui-monospace,Consolas,monospace;background:var(--soft);border-radius:12px;padding:14px 16px;white-space:pre-wrap;font-size:15px}
+pre,.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* iPhone: приложение на экране «Домой» — вырезы экрана, полоска навигации, сенсорный ввод */
+html{-webkit-text-size-adjust:100%}
+button{touch-action:manipulation}
+claude-header{padding-left:max(16px,calc((100vw - 1180px)/2),env(safe-area-inset-left));padding-right:max(16px,calc((100vw - 1180px)/2),env(safe-area-inset-right))}
+main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-right:max(16px,calc(4vw + 12px),env(safe-area-inset-right));padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+#toast{bottom:calc(24px + env(safe-area-inset-bottom));max-width:calc(100vw - 32px)}
+@media(max-width:600px){nav{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav a{flex:none}}
+@media(hover:none) and (pointer:coarse){.g kbd,#ans .opt kbd,#pool .opt kbd{display:none}}
+.gs-steps{padding-left:1.3em;margin:8px 0 14px}.gs-steps li{margin:6px 0}
+</style>
+<script>try{const t=(JSON.parse(localStorage.getItem('ais-trainer-v1'))||{}).set.theme;if(t==='light'||t==='dark')document.documentElement.dataset.look=t}catch(e){}</script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<claude-header>
+  <div class="brand">Тренажёр AIS</div>
+  <nav>
+    <a href="#train" class="on">Тренировка</a>
+    <a href="#theory">Теория</a>
+    <a href="#progress">Прогресс</a>
+    <a href="#cards">Карточки</a>
+    <a href="#prefs">Настройки</a>
+    <a href="#howto">Как это работает</a>
+  </nav>
+</claude-header>
+
+<main>
+<section id="v-train">
+  <div id="home">
+    <div class="grid">
+      <div class="panel">
+        <h1 id="h-title">Загружаю карточки…</h1>
+        <div class="nums">
+          <div><b id="n-rev">0</b><span>повторить сегодня</span></div>
+          <div><b id="n-learn">0</b><span>в изучении</span></div>
+          <div><b id="n-new">0</b><span>новых на сегодня</span></div>
+        </div>
+        <div class="cur" id="cur" hidden>
+          <span class="k">Сейчас изучаешь</span>
+          <b id="cur-name"></b>
+          <span class="small mute" id="cur-note"></span>
+          <div><button class="link" id="cur-th">Открыть теорию модуля</button></div>
+        </div>
+        <div class="row" id="lens"><b>Длительность</b>
+          <button class="chip" data-len="10">10 мин</button><button class="chip" data-len="20">20 мин</button><button class="chip" data-len="30">30 мин</button><button class="chip" data-len="45">45 мин</button><button class="chip" data-len="60">1 час</button><button class="chip" data-len="0">без лимита</button>
+        </div>
+        <div class="row" id="modes"><b>Режим</b>
+          <button class="chip" data-mode="srs">Интервальная сессия</button><button class="chip" data-mode="subnet">Подсети</button><button class="chip" data-mode="oral">Собеседование</button><button class="chip" data-mode="weak">Слабые места</button>
+        </div>
+        <p class="mute small" id="mode-note"></p>
+        <details class="mods"><summary id="mods-sum">Модули</summary>
+          <div class="btns"><button class="ghost" id="m-all">Все</button><button class="ghost" id="m-none">Ни одного</button><span id="parts" style="display:contents"></span></div>
+          <div class="modchips" id="modchips"></div>
+        </details>
+        <button class="big" id="go">Начать</button>
+        <p id="sync"></p>
+      </div>
+      <div class="panel">
+        <h3>Повторения на 14 дней вперёд</h3>
+        <div class="cols" id="fc"></div>
+        <div class="axis"><span>сегодня</span><span>+7</span><span>+13 д</span></div>
+        <h3 style="margin-top:22px">Серия занятий</h3>
+        <div class="streak" id="streak">0</div>
+        <p class="mute small" id="streak-note"></p>
+        <h3 style="margin-top:18px">Как устроена сессия</h3>
+        <p class="small mute">Нажимаешь «Начать» — и всё. Перед первой карточкой нового модуля открывается короткая теория. Ошибся — карточка вернётся через 1 минуту, потом через 10 минут, в этой же сессии. Ответил верно — уйдёт на 1 день, затем на 3, 8, 20 дней и дальше.</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="study" hidden>
+    <div class="sbar">
+      <span>Время <b id="s-time">00:00</b></span>
+      <span id="s-cnt"></span>
+      <span id="s-left"></span>
+      <button class="ghost" id="s-end">Закончить</button>
+    </div>
+    <article class="card" id="card">
+      <div class="meta"><span id="c-mod"></span><span id="c-type"></span><span id="c-lvl"></span><button id="c-th">Теория</button></div>
+      <div class="q" id="q"></div>
+      <div id="ans"></div>
+      <div id="fb" class="fb" hidden></div>
+      <div id="grades" class="grades" hidden></div>
+    </article>
+    <article class="card" id="theory" hidden>
+      <div class="meta"><span id="t-mod"></span><span id="t-kind"></span></div>
+      <h2 id="t-title"></h2>
+      <div class="theory" id="t-body"></div>
+      <div class="btns"><button class="act" id="t-go">Понятно, к карточкам</button></div>
+      <p class="small mute">Enter — к карточкам. Конспект всегда доступен кнопкой «Теория» на карточке и во вкладке «Теория».</p>
+    </article>
+    <div id="wait" class="panel" hidden>
+      <h2>Ждём возврата карточек</h2>
+      <p class="mute">Карточки, на которых ты ошибся, вернутся через:</p>
+      <div class="wl" id="w-left">0:00</div>
+      <p class="mute small">Интервалы внутри сессии работают, только если между повторами проходит время. Можно подождать, взять ещё новых или закончить.</p>
+      <div class="btns"><button class="act" id="w-now">Показать сейчас</button><button class="ghost" id="w-more">+10 новых</button><button class="ghost" id="w-end">Закончить сессию</button></div>
+    </div>
+  </div>
+
+  <div id="sum" hidden>
+    <div class="panel">
+      <h1 id="sum-title">Итог</h1>
+      <div class="tiles" id="sum-tiles"></div>
+      <div id="sum-mods"></div>
+      <h2 style="margin-top:24px" id="sum-wh">Разбор ошибок</h2>
+      <ol class="wrong-list" id="sum-wrong"></ol>
+      <p class="mute" id="sum-next"></p>
+      <div class="btns"><button class="act" id="sum-more">Ещё 10 минут</button><button class="ghost" id="sum-home">На главную</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="v-theory" hidden>
+  <h1>Теория</h1>
+  <p class="mute" style="max-width:72ch">Короткий конспект каждого модуля: главное, ловушки и французские термины для собеседования. Отдельно сюда ходить не нужно — перед первой новой карточкой модуля конспект открывается сам, а во время занятия его можно открыть кнопкой «Теория».</p>
+  <div id="th-list"></div>
+</section>
+
+<section id="v-progress" hidden>
+  <h1 id="p-title">Прогресс</h1>
+  <div class="tiles" id="p-tiles"></div>
+  <div class="grid">
+    <div class="panel">
+      <h2>Модули</h2>
+      <div class="legend"><span><i class="k-mat"></i>освоено (интервал от 21 дня)</span><span><i class="k-yng"></i>повторяется</span><span><i class="k-lrn"></i>в изучении</span><span><i class="k-new"></i>новые</span></div>
+      <div id="p-mods"></div>
+    </div>
+    <div class="panel">
+      <h3>Ответов в день, последние 28 дней</h3>
+      <div class="cols act" id="p-act"></div>
+      <div class="axis"><span>−27 д</span><span>сегодня</span></div>
+      <h3 style="margin-top:22px">Трудные карточки</h3>
+      <p class="mute small">Ошибка 4 раза и больше. Перечитай теорию модуля, потом верни карточку в работу кнопкой «Сброс».</p>
+      <ol id="p-leech" class="wrong-list"></ol>
+    </div>
+  </div>
+</section>
+
+<section id="v-cards" hidden>
+  <h1>Карточки</h1>
+  <p class="mute" id="c-total"></p>
+  <div class="filters">
+    <input id="cs" type="search" placeholder="Поиск по тексту вопроса" aria-label="Поиск">
+    <select id="cm" aria-label="Модуль"></select>
+    <select id="cst" aria-label="Состояние">
+      <option value="">Все состояния</option><option value="new">Новые</option><option value="lrn">В изучении</option><option value="rev">Повторяются</option><option value="due">К повторению сегодня</option><option value="sus">На паузе</option><option value="leech">Трудные</option>
+    </select>
+  </div>
+  <div class="scroll"><table class="stack" id="cardlist"><thead><tr><th>Модуль</th><th>Вопрос</th><th>Тип</th><th>Состояние</th><th>Следующий показ</th><th>Ошибок</th><th></th></tr></thead><tbody></tbody></table></div>
+  <div class="btns"><button class="ghost" id="c-more" hidden>Показать ещё</button></div>
+</section>
+
+<section id="v-prefs" hidden>
+  <h1>Настройки</h1>
+  <div class="panel">
+    <h2>Оформление</h2>
+    <div class="pref"><label for="p-theme">Цвет фона</label><select id="p-theme"><option value="">Как в системе</option><option value="light">Светлая — белый фон</option><option value="dark">Тёмная — чёрный фон</option></select></div>
+  </div>
+  <div class="panel" style="margin-top:20px">
+    <h2>Темп</h2>
+    <div class="pref"><label for="p-new">Новых карточек в день</label><input id="p-new" type="number" min="0" max="300"></div>
+    <div class="pref"><label for="p-steps">Шаги изучения новой карточки, минуты</label><input id="p-steps" type="text" inputmode="numeric" placeholder="1 10"></div>
+    <div class="pref"><label for="p-rsteps">Шаги после ошибки на повторении, минуты</label><input id="p-rsteps" type="text" inputmode="numeric" placeholder="10"></div>
+    <div class="pref"><label for="p-max">Максимальный интервал, дней</label><input id="p-max" type="number" min="7" max="3650"></div>
+    <div class="pref"><label for="p-order">Порядок новых карточек</label><select id="p-order"><option value="mod">По курсу: модуль за модулем, сначала junior</option><option value="mix">Вперемешку</option></select></div>
+    <div class="pref"><span>Уровни</span><div id="p-lvls"><label><input type="checkbox" value="J"> junior</label><label><input type="checkbox" value="C"> confirmé</label><label><input type="checkbox" value="E"> expert</label></div></div>
+    <p class="mute small">Изменения сохраняются сразу. Шаги — числа через пробел: «1 10» значит «вернуть через 1 минуту, потом через 10».</p>
+  </div>
+  <div class="panel" style="margin-top:20px">
+    <h2>Синхронизация телефона и компьютера</h2>
+    <p id="p-sync"></p>
+    <div id="gs-off">
+      <ol class="small gs-steps">
+        <li>Войди на github.com и открой <a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Trenazhery" target="_blank" rel="noopener">создание токена</a>. Нужна одна галочка — <b>gist</b>; в поле Expiration выбери <b>No expiration</b>.</li>
+        <li>Нажми <b>Generate token</b> и скопируй токен: он начинается с <code>ghp_</code>.</li>
+        <li>Вставь его сюда и нажми «Подключить». На другом устройстве вставь тот же токен — прогресс станет общим.</li>
+      </ol>
+      <form class="inrow" id="gs-form"><input id="gs-tok" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="ghp_…" aria-label="Токен GitHub"><button class="act" id="gs-go">Подключить</button></form>
+    </div>
+    <div id="gs-on" hidden>
+      <p class="mute small" id="gs-who"></p>
+      <div class="btns"><button class="act" id="gs-now">Синхронизировать сейчас</button><button class="ghost" id="gs-copy">Скопировать токен для другого устройства</button><button class="ghost danger" id="gs-out">Отключить на этом устройстве</button></div>
+    </div>
+    <p class="mute small">Прогресс лежит в секретном гисте твоего аккаунта GitHub: его не видно ни в профиле, ни в поиске. Токен хранится только на устройстве и даёт доступ лишь к гистам. Один и тот же токен подходит для обоих тренажёров.</p>
+  </div>
+  <div class="panel" style="margin-top:20px">
+    <h2>Резервная копия</h2>
+    <div class="btns">
+      <button class="act" id="x-export">Скачать прогресс (.json)</button>
+      <button class="ghost" id="x-copy">Копировать прогресс</button>
+      <label class="ghost" style="display:inline-flex;align-items:center">Загрузить из файла<input id="x-import" type="file" accept=".json,application/json" hidden></label>
+      <button class="ghost danger" id="x-reset">Сбросить весь прогресс</button>
+    </div>
+    <p class="mute small">Импорт объединяет данные: по каждой карточке остаётся более свежее состояние. Так можно перенести прогресс из старой версии на claude.ai или с флешки: скачай его там и загрузи здесь.</p>
+  </div>
+</section>
+
+<section id="v-howto" hidden class="howto">
+  <h1>Как это работает</h1>
+  <div class="panel">
+    <h2>Что делать каждый день</h2>
+    <p>Открыть тренажёр, выбрать длительность (например, «45 мин» или «1 час») и нажать «Начать сессию». Больше ничего выбирать не нужно: тренажёр сам ведёт по курсу — 29 модулей в четырёх частях (сети → системы → безопасность → практика и собеседование).</p>
+    <ul>
+      <li><b>Теория встроена.</b> Перед первой новой карточкой каждого модуля открывается короткий конспект: главное, типичные ловушки и французские термины. Во время занятия его можно открыть кнопкой «Теория» на карточке или из пояснения после ответа. Все конспекты собраны во вкладке «Теория».</li>
+      <li><b>Пояснение после каждого ответа</b> объясняет, почему верно именно так, а не только называет ответ.</li>
+      <li><b>Время не пропадает.</b> Если выбрана длительность, а повторения и новые карточки на сегодня закончились раньше, тренажёр сам добавляет новые карточки сверх дневного лимита (не больше ещё одного лимита), пока идёт время.</li>
+    </ul>
+    <h2>Три вида памяти, три механизма</h2>
+    <ol>
+      <li><b>Внутри сессии.</b> Новая карточка проходит шаги изучения: показ сейчас → через 1 минуту → через 10 минут. Ошибка («Снова») возвращает к первому шагу. Поэтому за 30 минут одна и та же трудная карточка придёт 3–5 раз, пока ты не ответишь на неё дважды подряд.</li>
+      <li><b>Между днями.</b> После последнего шага карточка уходит на 1 день. Дальше каждый правильный ответ умножает интервал на «лёгкость» карточки E (в начале 2,5): 1 → 3 → 8 → 20 → 50 → 125 дней.</li>
+      <li><b>После забывания.</b> Ошибка на повторении: E уменьшается на 0,2, интервал сжимается до 20% (минимум 1 день), и карточка проходит шаг переучивания 10 минут в текущей сессии.</li>
+    </ol>
+    <h2>Формула</h2>
+    <div class="formula">I — текущий интервал в днях, E — лёгкость (2,5 на старте, не ниже 1,3),
+опоздание — на сколько дней позже срока ты повторил.
+
+Снова  (1):  E = E − 0,20;   I = max(1, I × 0,2);   шаг переучивания 10 мин
+Трудно (2):  E = E − 0,15;   I = max(I + 1, I × 1,2)
+Хорошо (3):  I = max(I + 1, (I + опоздание / 2) × E)
+Легко  (4):  I = max(I + 2, (I + опоздание) × E × 1,3);   E = E + 0,15
+
+К интервалу от 3 дней добавляется разброс ±5%, чтобы карточки не приходили пачкой.
+Максимум — 365 дней (меняется в настройках). Учебный день начинается в 04:00.</div>
+    <h2 style="margin-top:22px">Оценки</h2>
+    <p>Тренажёр сам проверяет ответ. Ошибся — оценка «Снова». Ответил верно — по умолчанию «Хорошо» (Enter). Жми «Трудно», если угадал или долго вспоминал, «Легко» — если ответ очевиден. В вопросах собеседования ты пишешь ответ своими словами, а тренажёр ищет в нём ключевые пункты эталона и предлагает оценку: от 85% пунктов «Хорошо», от 50% «Трудно», меньше — «Снова». Галочки можно поправить вручную.</p>
+    <h2>Режимы</h2>
+    <ul>
+      <li><b>Интервальная сессия</b> — основной режим: сначала карточки, которые вернулись после ошибки, потом повторения на сегодня, каждая четвёртая карточка новая (до лимита новых в день).</li>
+      <li><b>Подсети</b> — бесконечные задачи-генераторы: адрес сети, broadcast, маски, wildcard, IPv6. Ошибся — задача того же типа придёт через 2 карточки с новыми числами.</li>
+      <li><b>Собеседование</b> — только открытые вопросы: пишешь ответ, сверяешь с эталоном по ключевым пунктам.</li>
+      <li><b>Слабые места</b> — 40 карточек с самыми частыми ошибками и самой низкой лёгкостью. Ошибка возвращает карточку через 3 позиции, правильный ответ после ошибки — ещё раз через 8.</li>
+    </ul>
+    <p>В трёх дополнительных режимах ошибка сразу отправляет карточку на переучивание: это настоящий сигнал. Правильный ответ раньше срока расписание не трогает, чтобы интервалы не раздувались.</p>
+    <h2>Клавиши</h2>
+    <ul>
+      <li>1–9 — выбрать вариант или пункт; Enter — проверить.</li>
+      <li>После ответа: 1 Снова, 2 Трудно, 3 Хорошо, 4 Легко; Enter или пробел — подсвеченная оценка.</li>
+      <li>Порядок: Backspace убирает последний пункт. Вопрос собеседования: Ctrl+Enter — показать эталон. Теория: Enter — к карточкам.</li>
+    </ul>
+    <h2>Где хранится прогресс</h2>
+    <p>Прогресс сохраняется на устройстве после каждого ответа, так что заниматься можно и без интернета. Если подключить синхронизацию в настройках, он хранится ещё и в секретном гисте твоего аккаунта GitHub: устройства обмениваются им при открытии, раз в полминуты во время занятия и в конце. Если одну карточку решали на двух устройствах, остаётся более свежее состояние.</p>
+    <p>На iPhone открой сайт в Safari → «Поделиться» → «На экран „Домой“». Приложение откроется на весь экран и работает без интернета. Синхронизацию в нём подключи отдельно: у приложения на экране «Домой» своё хранилище, не такое, как у Safari.</p>
+    <p>Подробные разборы и лабы к модулям сетей, систем и безопасности — в документе <a id="doc-link" href="https://claude.ai/artifact/8cdd9KwH9XWAGc5Vvnjejf" target="_blank" rel="noopener">Roadmap: сетевик и эксперт по кибербезопасности</a>. Для занятий он не обязателен.</p>
+  </div>
+</section>
+</main>
+<div id="toast" hidden></div>
+
+<script src="core.js"></script>
+<script src="data/m01.js"></script>
+<script src="data/m02.js"></script>
+<script src="data/m03.js"></script>
+<script src="data/m04.js"></script>
+<script src="data/m05.js"></script>
+<script src="data/m06.js"></script>
+<script src="data/m07.js"></script>
+<script src="data/m08.js"></script>
+<script src="data/m09.js"></script>
+<script src="data/m10.js"></script>
+<script src="data/m11.js"></script>
+<script src="data/m12.js"></script>
+<script src="data/m13.js"></script>
+<script src="data/m14.js"></script>
+<script src="data/m15.js"></script>
+<script src="data/m16.js"></script>
+<script src="data/m17.js"></script>
+<script src="data/m18.js"></script>
+<script src="data/m19.js"></script>
+<script src="data/m20.js"></script>
+<script src="data/m21.js"></script>
+<script src="data/m22.js"></script>
+<script src="data/m23.js"></script>
+<script src="data/m24.js"></script>
+<script src="data/m25.js"></script>
+<script src="data/m26.js"></script>
+<script src="data/m27.js"></script>
+<script src="data/m28.js"></script>
+<script src="data/m29.js"></script>
+<script src="data/theory1.js"></script>
+<script src="data/theory2.js"></script>
+<script src="data/theory3.js"></script>
+<script src="sync.js"></script>
+<script src="app.js"></script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+</body>
+</html>

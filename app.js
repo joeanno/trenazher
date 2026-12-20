@@ -1,0 +1,745 @@
+/* Тренажёр AIS — интерфейс, сессии, хранение и синхронизация. Логика интервалов — в core.js. */
+{
+const C = globalThis.CORE;
+const { MIN, DAY, MODS, PARTS, NO, NEWMODS, TYPES, esc, fmt, md, shuffle, dayKey, addDays, fmtIv, GEN, parseCard, accepted, kpHit, DEFAULTS, sched } = C;
+const KEY = 'ais-trainer-v1';
+const DOC = 'https://claude.ai/artifact/8cdd9KwH9XWAGc5Vvnjejf';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const LV = { J: 0, C: 1, E: 2 };
+const ALL = C.ORDER.slice(); // все модули в порядке курса
+const TH = globalThis.TT || {}; // конспекты модулей из data/theory*.js
+const mname = m => NO[m] + '. ' + MODS[m];
+const lenLabel = n => n >= 60 ? n / 60 + ' ч' : n + ' мин';
+
+// ---------- карточки ----------
+const CARDS = [], BY = {};
+for (const pack of (globalThis.TQ || [])) for (const raw of pack[1]) {
+  try { const c = parseCard(pack[0], raw); if (!BY[c.id]) { c.n = CARDS.length; CARDS.push(c); BY[c.id] = c; } }
+  catch (e) { console.warn('Ошибка в карточке', pack[0], raw, e); }
+}
+
+// ---------- состояние ----------
+const fresh = () => ({ v: 1, cards: {}, days: {}, ms: {}, th: {}, set: JSON.parse(JSON.stringify(DEFAULTS)), su: 0, ra: 0 });
+// Настройки из старой версии (20 модулей) получают новые модули 21–29 включёнными.
+function migrateSet(set) {
+  if ((set.mv || 1) < 2) { set.mods = (set.mods || []).concat(NEWMODS.filter(m => !(set.mods || []).includes(m))); set.mv = 2; }
+  return set;
+}
+const setFrom = x => migrateSet(Object.assign(JSON.parse(JSON.stringify(DEFAULTS)), { mv: 1 }, x || {}));
+function load() {
+  let s = null; try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { s = null; }
+  const f = fresh(); if (!s || typeof s !== 'object') return f;
+  s.cards = s.cards || {}; s.days = s.days || {}; s.ms = s.ms || {}; s.th = s.th || {}; s.set = s.set ? setFrom(s.set) : f.set; s.su = s.su || 0; s.ra = s.ra || 0;
+  return s;
+}
+let S = load();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* хранилище недоступно */ } };
+// Тема: '' — как в системе, light — белый фон, dark — чёрный. Атрибут data-look перекрывает тему хоста.
+const applyLook = () => { const t = S.set.theme, r = document.documentElement; if (t === 'light' || t === 'dark') r.dataset.look = t; else delete r.dataset.look; };
+applyLook();
+const today = () => dayKey(Date.now());
+const day = k => S.days[k] || (S.days[k] = { n: 0, ok: 0, ms: 0, nw: 0 });
+const newDone = () => (S.days[today()] || {}).nw || 0;
+const inScope = (c, set) => { set = set || S.set; return set.mods.includes(c.m) && set.lvls.includes(c.lvl); };
+const stOf = id => S.cards[id];
+const isNewSt = st => !st || st.s === 0;
+
+let SES = null, TIMER = 0;
+const UI = { len: S.set.sessMin, mode: 'srs' };
+
+// ---------- навигация ----------
+const VIEWS = ['train', 'theory', 'progress', 'cards', 'prefs', 'howto'];
+function route() {
+  const h = location.hash.slice(1), v = VIEWS.includes(h) ? h : 'train';
+  for (const x of VIEWS) $('#v-' + x).hidden = x !== v;
+  $$('nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + v));
+  if (v === 'train') { if (!SES) showHome(); }
+  else if (v === 'theory') renderTheoryList();
+  else if (v === 'progress') renderProgress();
+  else if (v === 'cards') renderCards(true);
+  else if (v === 'prefs') renderPrefs();
+}
+const panel = p => { for (const x of ['home', 'study', 'sum']) $('#' + x).hidden = x !== p; };
+let toastT = 0;
+function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 3200); }
+const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return n + ' ' + (m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20) ? b : c); };
+
+// ---------- подсчёты ----------
+function scan(set) {
+  const now = Date.now(), t = dayKey(now);
+  const r = { rev: 0, learn: 0, fresh: 0, total: 0, byMod: {} };
+  for (const c of CARDS) {
+    if (!inScope(c, set)) continue;
+    const st = stOf(c.id), bm = r.byMod[c.m] || (r.byMod[c.m] = { due: 0, fresh: 0, total: 0 });
+    r.total++; bm.total++;
+    if (st && st.sus) continue;
+    if (isNewSt(st)) { r.fresh++; bm.fresh++; }
+    else if (st.s === 2) { if (dayKey(st.due) <= t) { r.rev++; bm.due++; } }
+    else { r.learn++; bm.due++; }
+  }
+  r.newAvail = Math.min(r.fresh, Math.max(0, S.set.newPerDay - newDone()));
+  return r;
+}
+function streak() {
+  let k = today(), n = 0;
+  if (!(S.days[k] && S.days[k].n)) k = addDays(k, -1);
+  while (S.days[k] && S.days[k].n) { n++; k = addDays(k, -1); }
+  return n;
+}
+function forecast(days) {
+  const t = today(), out = Array(days).fill(0);
+  for (const c of CARDS) {
+    if (!inScope(c)) continue;
+    const st = stOf(c.id); if (!st || st.s === 0 || st.sus) continue;
+    const k = st.s === 2 ? dayKey(st.due) : t;
+    let i = 0; while (i < days && addDays(t, i) < k) i++;
+    if (i < days) out[i]++;
+  }
+  return out;
+}
+const colBars = (arr, labels) => { const mx = Math.max(1, ...arr); return arr.map((v, i) => '<div title="' + esc(labels[i]) + ': ' + v + '"><span>' + (v || '') + '</span><i style="height:' + Math.round(v / mx * 100) + '%"></i></div>').join(''); };
+
+// ---------- главная ----------
+const MODE_NOTE = {
+  srs: 'Повторения на сегодня + новые карточки. Ошибки возвращаются в этой же сессии.',
+  subnet: 'Бесконечные задачи на подсети, маски и IPv6. Каждая задача — с новыми числами.',
+  oral: 'Открытые вопросы собеседования: пишешь ответ, тренажёр сверяет его с ключевыми пунктами.',
+  weak: '40 карточек, на которых ты ошибался чаще всего.'
+};
+function showHome() {
+  panel('home');
+  const k = scan();
+  $('#n-rev').textContent = k.rev; $('#n-learn').textContent = k.learn; $('#n-new').textContent = k.newAvail;
+  let title;
+  if (!CARDS.length) title = 'Карточки не загрузились';
+  else if (k.rev + k.learn + k.newAvail === 0) title = k.total ? 'На сегодня всё повторено' : 'Выбери модули ниже';
+  else title = 'Сегодня: ' + plural(k.rev + k.learn, 'повторение', 'повторения', 'повторений') + ' и ' + plural(k.newAvail, 'новая', 'новые', 'новых');
+  $('#h-title').textContent = title;
+  $$('#lens .chip').forEach(b => b.classList.toggle('on', Number(b.dataset.len) === UI.len));
+  $$('#modes .chip').forEach(b => b.classList.toggle('on', b.dataset.mode === UI.mode));
+  $('#mode-note').textContent = MODE_NOTE[UI.mode];
+  const all = scan({ mods: ALL, lvls: S.set.lvls });
+  $('#parts').innerHTML = PARTS.map((p, i) => '<button class="ghost" data-part="' + i + '">' + esc(p[0]) + ' (' + NO[p[1][0]] + '–' + NO[p[1][p[1].length - 1]] + ')</button>').join('');
+  $('#modchips').innerHTML = ALL.map(m => { const b = all.byMod[m] || { due: 0, fresh: 0, total: 0 }; return '<button class="chip' + (S.set.mods.includes(m) ? ' on' : '') + '" data-m="' + m + '">' + esc(mname(m)) + '<small>' + (b.total ? b.due + '/' + b.fresh : '—') + '</small></button>'; }).join('');
+  $('#mods-sum').textContent = 'Модули: ' + (S.set.mods.length === ALL.length ? 'все ' + ALL.length : S.set.mods.length ? S.set.mods.map(m => NO[m]).sort((a, b) => a - b).join(', ') : 'не выбраны') + ' · на чипе «к повторению / новых»';
+  // текущий модуль — тот, из которого придёт следующая новая карточка
+  const nx = nextNewCard();
+  $('#cur').hidden = !nx;
+  if (nx) {
+    let st = 0, tot = 0; for (const c of CARDS) if (c.m === nx.m && inScope(c)) { tot++; if (!isNewSt(stOf(c.id))) st++; }
+    $('#cur-name').textContent = mname(nx.m);
+    $('#cur-note').textContent = 'Начато ' + st + ' из ' + tot + ' карточек.' + (TH[nx.m] && !S.th[nx.m] ? ' Перед первой карточкой откроется короткая теория.' : '');
+    $('#cur-th').dataset.th = nx.m; $('#cur-th').hidden = !TH[nx.m];
+  }
+  const len = UI.len ? ' · ' + lenLabel(UI.len) : '';
+  $('#go').textContent = { srs: 'Начать сессию', subnet: 'Решать подсети', oral: 'Пробное собеседование', weak: 'Разобрать слабые места' }[UI.mode] + len;
+  $('#go').disabled = !CARDS.length;
+  const fc = forecast(14), t = today();
+  $('#fc').innerHTML = colBars(fc, fc.map((_, i) => addDays(t, i)));
+  const sk = streak();
+  $('#streak').textContent = plural(sk, 'день', 'дня', 'дней');
+  const td = S.days[t];
+  $('#streak-note').textContent = td && td.n ? 'Сегодня ' + plural(td.n, 'ответ', 'ответа', 'ответов') + ', верно ' + Math.round(td.ok / td.n * 100) + '%.' : 'Сегодня ещё не занимался — даже 10 минут сохраняют серию.';
+}
+
+// ---------- сессия ----------
+function startSession(mode, lenMin) {
+  const now = Date.now();
+  SES = { mode, t0: now, lim: lenMin ? lenMin * MIN : 0, n: 0, good: 0, ms: 0, mods: {}, wrong: [], newN: 0, last: null, sinceNew: 0, extraNew: 0, q: [], retry: {}, rnd: {}, timeUp: false, waiting: false, ended: false };
+  if (mode === 'weak' || mode === 'oral') {
+    SES.q = practicePool(mode);
+    if (!SES.q.length) { SES = null; toast(mode === 'weak' ? 'Слабых мест пока нет — сначала пройди интервальные сессии' : 'В выбранных модулях нет вопросов собеседования'); return; }
+  }
+  if (mode === 'subnet' && !CARDS.some(c => c.t === 'g')) { SES = null; toast('Задачи-генераторы не загрузились'); return; }
+  $('#s-time').classList.remove('up');
+  panel('study'); clearInterval(TIMER); TIMER = setInterval(tick, 1000); tick();
+  next();
+}
+function practicePool(mode) {
+  let pool = CARDS.filter(c => inScope(c) && !(stOf(c.id) && stOf(c.id).sus));
+  if (mode === 'oral') return shuffle(pool.filter(c => c.t === 'q')).map(c => c.id);
+  const score = c => { const s = stOf(c.id); return s.l * 3 + (2.5 - s.e) * 10 + (s.s === 1 || s.s === 3 ? 4 : 0); };
+  pool = pool.filter(c => { const s = stOf(c.id); return s && s.s !== 0 && (s.l > 0 || s.e < 2.5 || s.s === 3); });
+  pool.sort((a, b) => score(b) - score(a));
+  return shuffle(pool.slice(0, 40)).map(c => c.id);
+}
+function firstNew(nw) {
+  if (S.set.order === 'mix') return nw[Math.floor(Math.random() * nw.length)];
+  let best = nw[0];
+  for (const c of nw) if (NO[c.m] < NO[best.m] || (c.m === best.m && (LV[c.lvl] < LV[best.lvl] || (LV[c.lvl] === LV[best.lvl] && c.n < best.n)))) best = c;
+  return best;
+}
+function nextNewCard() {
+  if (S.set.order === 'mix') return null;
+  const nw = CARDS.filter(c => inScope(c) && isNewSt(stOf(c.id)) && !(stOf(c.id) && stOf(c.id).sus));
+  return nw.length ? firstNew(nw) : null;
+}
+function pickSrs() {
+  const now = Date.now(), t = dayKey(now), ld = [], ls = [], rv = [], nw = [];
+  for (const c of CARDS) {
+    if (!inScope(c)) continue;
+    const st = stOf(c.id);
+    if (st && st.sus) continue;
+    if (isNewSt(st)) nw.push(c);
+    else if (st.s === 2) { if (dayKey(st.due) <= t) rv.push(c); }
+    else if (st.due <= now) ld.push(c);
+    else ls.push(c);
+  }
+  const due = c => stOf(c.id).due, notLast = c => c.id !== SES.last;
+  ld.sort((a, b) => due(a) - due(b));
+  let c = ld.find(notLast);
+  if (c) return { card: c };
+  const canNew = S.set.newPerDay + SES.extraNew - newDone() > 0 && nw.length > 0;
+  if (rv.length) {
+    if (canNew && SES.sinceNew >= 3) return { card: firstNew(nw) };
+    const rk = x => SES.rnd[x.id] || (SES.rnd[x.id] = Math.random());
+    rv.sort((a, b) => { const da = dayKey(due(a)), db = dayKey(due(b)); return da < db ? -1 : da > db ? 1 : rk(a) - rk(b); });
+    c = rv.find(notLast);
+    if (c) return { card: c };
+  }
+  if (canNew) return { card: firstNew(nw) };
+  if (ld.length) return { card: ld[0] };
+  if (rv.length) return { card: rv[0] };
+  // Всё на сегодня пройдено, а время занятия ещё есть: добираем новые сверх лимита, но не больше ещё одного дневного лимита.
+  const left = SES.lim ? SES.lim - (now - SES.t0) : 0;
+  if (nw.length && left > 3 * MIN && newDone() < 2 * S.set.newPerDay + SES.extraNew) {
+    if (!SES.bonus) { SES.bonus = true; toast('Повторения на сегодня закончились — добавляю новые карточки, пока идёт время'); }
+    return { card: firstNew(nw) };
+  }
+  if (ls.length) {
+    ls.sort((a, b) => due(a) - due(b));
+    const o = ls.find(notLast);
+    if (o && due(o) - now <= 20 * MIN) return { card: o };
+    return { wait: due(ls[0]) - now, card: ls[0] };
+  }
+  return null;
+}
+function pickPractice() {
+  if (SES.mode === 'subnet') {
+    // очередь всегда с запасом: ошибочный тип задачи вернётся через 2 других, а не сразу
+    const gens = CARDS.filter(c => c.t === 'g' && (S.set.gens || []).includes(c.gen));
+    const list = gens.length ? gens : CARDS.filter(c => c.t === 'g');
+    while (SES.q.length < 4) {
+      const tail = SES.q.length ? SES.q[SES.q.length - 1] : SES.last;
+      let c = list[Math.floor(Math.random() * list.length)];
+      if (list.length > 1 && c.id === tail) c = list[(list.indexOf(c) + 1) % list.length];
+      SES.q.push(c.id);
+    }
+  }
+  while (SES.q.length && !BY[SES.q[0]]) SES.q.shift();
+  if (!SES.q.length) return null;
+  if (SES.q.length > 1 && SES.q[0] === SES.last) { const x = SES.q.shift(); SES.q.splice(1, 0, x); }
+  return BY[SES.q.shift()];
+}
+function next() {
+  if (!SES) return;
+  SES.waiting = false; $('#wait').hidden = true; $('#theory').hidden = true; $('#card').hidden = false;
+  if (SES.timeUp) return finish(false);
+  let c = null;
+  if (SES.mode === 'srs') {
+    const p = pickSrs();
+    if (!p) return finish(true);
+    if (p.wait) return showWait(p);
+    c = p.card;
+    // первая новая карточка модуля: сначала короткая теория
+    if (isNewSt(stOf(c.id)) && TH[c.m] && !S.th[c.m]) return openTheory(c.m, c);
+  } else {
+    c = pickPractice();
+    if (!c) return finish(true);
+  }
+  show(c);
+}
+function showWait(p) {
+  SES.waiting = true; SES.waitUntil = Date.now() + p.wait; SES.waitCard = p.card;
+  $('#card').hidden = true; $('#wait').hidden = false; $('#w-left').textContent = mmss(p.wait);
+}
+function tick() {
+  if (!SES || SES.ended) return;
+  const el = Date.now() - SES.t0;
+  $('#s-time').textContent = mmss(el) + (SES.lim ? ' / ' + mmss(SES.lim) : '');
+  if (SES.lim && el >= SES.lim && !SES.timeUp) { SES.timeUp = true; $('#s-time').classList.add('up'); if (SES.waiting) finish(false); }
+  if (SES.waiting) { const left = SES.waitUntil - Date.now(); if (left <= 0) next(); else $('#w-left').textContent = mmss(left); }
+}
+function sbar() {
+  let lrn = 0;
+  if (SES.mode === 'srs') for (const c of CARDS) { const st = stOf(c.id); if (st && !st.sus && (st.s === 1 || st.s === 3) && inScope(c)) lrn++; }
+  $('#s-cnt').innerHTML = '<b>' + SES.n + '</b> ' + plural(SES.n, 'ответ', 'ответа', 'ответов').replace(/^\d+ /, '') + (SES.n ? ' · <b>' + Math.round(SES.good / SES.n * 100) + '%</b> верно' : '');
+  $('#s-left').innerHTML = SES.mode === 'srs' ? 'в изучении <b>' + lrn + '</b>' : SES.mode === 'subnet' ? 'режим «Подсети»' : 'в очереди <b>' + SES.q.length + '</b>';
+}
+
+// ---------- показ карточки ----------
+function show(c) {
+  Object.assign(SES, { cur: c, inst: null, done: false, graded: false, res: false, shownAt: Date.now(), opts: null, seq: [], sel: new Set(), your: '' });
+  sbar();
+  const st = stOf(c.id);
+  $('#c-mod').textContent = 'Модуль ' + mname(c.m);
+  $('#c-type').textContent = TYPES[c.t] + (isNewSt(st) ? ' · новая' : '');
+  $('#c-lvl').textContent = { J: 'junior', C: 'confirmé', E: 'expert' }[c.lvl] || c.lvl;
+  $('#c-th').hidden = !TH[c.m]; $('#c-th').dataset.th = c.m;
+  let kind = c.t, data = c, q = c.q;
+  if (c.t === 'g') { const inst = GEN[c.gen](); SES.inst = inst; data = inst; q = inst.q; kind = inst.c !== undefined ? 'm' : 'i'; }
+  SES.kind = kind; SES.data = data;
+  $('#q').innerHTML = fmt(q);
+  $('#fb').hidden = true; $('#grades').hidden = true; $('#grades').innerHTML = '';
+  const A = $('#ans');
+  if (kind === 'm') {
+    SES.opts = shuffle([data.c].concat(data.w));
+    A.innerHTML = SES.opts.map((o, i) => '<button class="opt" data-i="' + i + '"><kbd>' + (i + 1) + '</kbd><span>' + fmt(o) + '</span></button>').join('');
+  } else if (kind === 'x') {
+    SES.opts = shuffle(data.c.concat(data.w));
+    A.innerHTML = '<p class="mute small">Отметь все верные варианты, потом «Проверить».</p>' + SES.opts.map((o, i) => '<button class="opt" data-i="' + i + '"><kbd>' + (i + 1) + '</kbd><span>' + fmt(o) + '</span></button>').join('') + '<div class="btns"><button class="act" id="check">Проверить</button></div>';
+  } else if (kind === 'i') {
+    A.innerHTML = '<form class="inrow" id="f-in"><input id="in" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Твой ответ" aria-label="Ответ"><button class="act" id="check">Проверить</button></form>';
+    setTimeout(() => { const i = $('#in'); if (i) i.focus(); }, 30);
+  } else if (kind === 'o') {
+    let ord = shuffle(data.items.map((_, i) => i));
+    for (let k = 0; k < 5 && data.items.length > 1 && ord.every((v, i) => v === i); k++) ord = shuffle(ord);
+    SES.ord = ord;
+    A.innerHTML = '<p class="mute small">Нажимай пункты в правильном порядке. Нажатие на пункт в ответе убирает его.</p><div class="seq" id="seq"></div><div class="pool" id="pool"></div><div class="btns"><button class="act" id="check" disabled>Проверить</button></div>';
+    drawOrder();
+  } else if (kind === 'q') {
+    A.innerHTML = '<textarea id="ta" rows="6" placeholder="Напиши ответ своими словами: можно тезисами и ключевыми словами. Ctrl+Enter — показать эталон."></textarea><div class="btns"><button class="act" id="reveal">Показать эталон</button><button class="ghost" id="skipw">Не знаю</button></div>';
+    setTimeout(() => { const t = $('#ta'); if (t && matchMedia('(min-width:700px)').matches) t.focus(); }, 30);
+  }
+}
+function drawOrder() {
+  const d = SES.data;
+  $('#seq').innerHTML = SES.seq.map((k, i) => '<button class="opt" data-s="' + i + '"><kbd>' + (i + 1) + '</kbd><span>' + fmt(d.items[k]) + '</span></button>').join('');
+  const left = SES.ord.filter(k => !SES.seq.includes(k));
+  $('#pool').innerHTML = left.map((k, i) => '<button class="opt" data-k="' + k + '"><kbd>' + (i + 1) + '</kbd><span>' + fmt(d.items[k]) + '</span></button>').join('');
+  $('#check').disabled = SES.seq.length !== d.items.length;
+}
+function done(ok, html, cls) {
+  SES.done = true; SES.res = ok;
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  const c = SES.cur, ex = SES.inst ? SES.inst.ex : c.ex;
+  const F = $('#fb'); F.hidden = false; F.className = 'fb ' + (cls || (ok ? 'ok' : 'bad'));
+  F.innerHTML = (cls === 'oral' ? '' : '<p class="verdict">' + (ok ? 'Верно' : 'Неверно') + '</p>') + (html || '') + (ex ? '<p>' + fmt(ex) + '</p>' : '') +
+    (TH[c.m] ? '<p class="src"><button class="link" data-th="' + c.m + '">Теория модуля «' + esc(MODS[c.m]) + '»</button></p>' : '');
+  if (cls === 'oral') return;
+  showGrades(ok ? 3 : 1, ok);
+}
+const applies = (st, g, now) => SES.mode === 'srs' || isNewSt(st) || g === 1 || (st.s !== 2 && st.due <= now);
+function preview(st, g, now) { return applies(st, g, now) ? fmtIv(sched(st, g, now, S.set, false).due - now) : 'срок не меняется'; }
+function showGrades(rec, ok) {
+  const G = $('#grades'), st = stOf(SES.cur.id), now = Date.now(), lab = ['', 'Снова', 'Трудно', 'Хорошо', 'Легко'];
+  const gs = ok ? [1, 2, 3, 4] : [1];
+  G.className = 'grades' + (ok ? '' : ' one'); G.hidden = false;
+  G.innerHTML = gs.map(g => '<button class="g g' + g + (g === rec ? ' rec' : '') + '" data-g="' + g + '"><span><kbd>' + g + '</kbd> ' + lab[g] + '</span><small>' + preview(st, g, now) + '</small></button>').join('') +
+    (!ok && SES.kind === 'i' ? '<button class="link" id="override">Мой ответ верный, просто записан иначе — засчитать</button>' : '');
+  SES.rec = rec;
+}
+
+// ---------- теория ----------
+const thHTML = m => md(TH[m]) + (m <= 20 ? '<p class="small mute">Лабы и ссылки по теме — в <a href="' + DOC + '" target="_blank" rel="noopener">Roadmap</a>, раздел «' + esc(MODS[m]) + '».</p>' : '');
+function openTheory(m, card) {
+  // card — новая карточка, перед которой теория открылась сама; без card — теорию открыли кнопкой посреди карточки
+  SES.th = { m, card: card || null };
+  $('#card').hidden = true; $('#wait').hidden = true; $('#theory').hidden = false;
+  $('#t-mod').textContent = 'Модуль ' + mname(m);
+  $('#t-kind').textContent = card ? 'Новый модуль: сначала теория' : 'Теория';
+  $('#t-title').textContent = MODS[m];
+  $('#t-body').innerHTML = thHTML(m);
+  $('#t-go').textContent = card ? 'Понятно, к карточкам' : 'Вернуться к карточке';
+  sbar();
+  try { window.scrollTo(0, 0); } catch (e) { /* нет прокрутки */ }
+}
+function closeTheory() {
+  if (!SES || !SES.th) return;
+  const t = SES.th; SES.th = null;
+  if (!S.th[t.m]) { S.th[t.m] = Date.now(); save(); markDirty(); }
+  $('#theory').hidden = true; $('#card').hidden = false;
+  if (t.card) show(t.card);
+}
+const OPEN_TH = new Set();
+function renderTheoryList() {
+  $('#th-list').innerHTML = PARTS.map(p => '<h2 class="part">' + esc(p[0]) + '</h2>' + p[1].map(m => {
+    let st = 0, tot = 0; for (const c of CARDS) if (c.m === m) { tot++; if (!isNewSt(stOf(c.id))) st++; }
+    return '<details class="tmod" data-m="' + m + '"' + (OPEN_TH.has(m) ? ' open' : '') + '><summary><span>' + esc(mname(m)) + '</span><small>начато ' + st + ' из ' + tot + (S.th[m] ? ' · прочитано' : '') + '</small></summary>' +
+      '<div class="theory">' + (TH[m] ? thHTML(m) : '<p class="mute">Конспекта пока нет.</p>') + '</div></details>';
+  }).join('')).join('');
+}
+function showTheoryIn(m) {
+  OPEN_TH.add(m);
+  if (location.hash !== '#theory') location.hash = '#theory'; else renderTheoryList();
+  setTimeout(() => { const d = $('#th-list details[data-m="' + m + '"]'); if (d && d.scrollIntoView) d.scrollIntoView({ block: 'start' }); }, 30);
+}
+
+// ---------- проверка ответов ----------
+function answerMcq(i) {
+  if (SES.done) return;
+  const ok = SES.opts[i] === SES.data.c;
+  $$('#ans .opt').forEach((b, j) => { b.disabled = true; if (SES.opts[j] === SES.data.c) b.classList.add('right'); else if (j === i) b.classList.add('wrong'); });
+  SES.your = SES.opts[i];
+  done(ok, ok ? '' : '<p>Правильно: <b>' + fmt(SES.data.c) + '</b></p>');
+}
+function checkMulti() {
+  if (SES.done) return;
+  const right = new Set(SES.data.c);
+  let ok = true;
+  $$('#ans .opt').forEach((b, j) => {
+    b.disabled = true; const isR = right.has(SES.opts[j]), sel = SES.sel.has(j);
+    if (isR && sel) b.classList.add('right'); else if (!isR && sel) { b.classList.add('wrong'); ok = false; } else if (isR) { b.classList.add('miss'); ok = false; }
+  });
+  $('#check').disabled = true;
+  SES.your = [...SES.sel].map(j => SES.opts[j]).join('; ');
+  done(ok, ok ? '' : '<p>Верные варианты: <b>' + SES.data.c.map(fmt).join('; ') + '</b>. Пунктиром — пропущенные.</p>');
+}
+function checkInput() {
+  if (SES.done) return;
+  const inp = $('#in'), v = inp.value;
+  if (!v.trim()) { inp.focus(); return; }
+  const d = SES.data, ok = d.chk ? d.chk(v) : accepted(d.a, v);
+  inp.readOnly = true; inp.classList.add(ok ? 'right' : 'wrong'); $('#check').disabled = true;
+  SES.your = v;
+  done(ok, ok ? (d.a.length > 1 ? '<p class="small mute">Принимаются варианты: ' + d.a.map(esc).join(' · ') + '</p>' : '') : '<p>Правильный ответ: <b>' + esc(d.a[0]) + '</b>' + (d.a.length > 1 ? ' <span class="mute small">(также: ' + d.a.slice(1).map(esc).join(' · ') + ')</span>' : '') + '</p>');
+}
+function checkOrder() {
+  if (SES.done) return;
+  const d = SES.data, ok = SES.seq.every((k, i) => k === i);
+  $$('#seq .opt').forEach((b, i) => { b.disabled = true; b.classList.add(SES.seq[i] === i ? 'right' : 'wrong'); });
+  $('#check').disabled = true;
+  SES.your = SES.seq.map(k => d.items[k]).join(' → ');
+  done(ok, ok ? '' : '<p>Правильный порядок:</p><ol>' + d.items.map(x => '<li>' + fmt(x) + '</li>').join('') + '</ol>');
+}
+function reveal(skip) {
+  if (SES.done) return;
+  const c = SES.data, text = skip ? '' : ($('#ta') ? $('#ta').value : '');
+  SES.your = text;
+  const ta = $('#ta'); if (ta) ta.readOnly = true;
+  $('#reveal').disabled = true; $('#skipw').disabled = true;
+  const hits = c.kp.map(k => kpHit(k, text));
+  done(false, '<p class="verdict">Эталон</p><div class="model">' + fmt(c.ans) + '</div>' +
+    (c.kp.length ? '<p><b>Ключевые пункты.</b> ' + (text.trim() ? 'Отмечены те, что нашлись в твоём ответе. Поправь галочки, если тренажёр ошибся.' : 'Отметь пункты, которые ты бы назвал.') + '</p><div class="kp" id="kp">' +
+      c.kp.map((k, i) => '<label><input type="checkbox" data-k="' + i + '"' + (hits[i] ? ' checked' : '') + '><span>' + fmt(k.t) + '</span></label>').join('') + '</div><p id="kp-score" class="small"></p>' : ''), 'oral');
+  oralScore();
+}
+function oralScore() {
+  const boxes = $$('#kp input'), n = boxes.length, k = boxes.filter(b => b.checked).length;
+  const r = n ? k / n : 0, rec = r >= 0.85 ? 3 : r >= 0.5 ? 2 : 1;
+  SES.res = r >= 0.5;
+  $('#fb').className = 'fb ' + (r >= 0.85 ? 'ok' : r >= 0.5 ? 'mid' : 'bad');
+  if ($('#kp-score')) $('#kp-score').textContent = 'Покрыто ' + k + ' из ' + n + ' пунктов (' + Math.round(r * 100) + '%). Предлагаемая оценка: ' + ['', 'Снова', 'Трудно', 'Хорошо'][rec] + '.';
+  showGrades(rec, true);
+}
+
+// ---------- оценка ----------
+function grade(g) {
+  if (!SES || !SES.done || SES.graded) return;
+  SES.graded = true;
+  const c = SES.cur, now = Date.now(), st = stOf(c.id), isNew = isNewSt(st), ok = !!SES.res && g !== 1;
+  S.cards[c.id] = applies(st, g, now) ? sched(st, g, now, S.set, true) : Object.assign({}, st, { r: st.r + 1, t: now });
+  const d = day(today()), ms = Math.min(now - SES.shownAt, 5 * MIN);
+  d.n++; if (ok) d.ok++; d.ms += ms; if (isNew) d.nw++;
+  const m = S.ms[c.m] || (S.ms[c.m] = [0, 0]); m[0]++; if (ok) m[1]++;
+  SES.n++; if (ok) SES.good++; SES.ms += ms; if (isNew) SES.newN++;
+  const sm = SES.mods[c.m] || (SES.mods[c.m] = [0, 0]); sm[0]++; if (ok) sm[1]++;
+  if (!ok) {
+    const d0 = SES.data;
+    const right = SES.kind === 'm' ? d0.c : SES.kind === 'x' ? d0.c.join('; ') : SES.kind === 'i' ? d0.a[0] : SES.kind === 'o' ? d0.items.join(' → ') : d0.ans;
+    SES.wrong.push({ m: c.m, q: SES.inst ? SES.inst.q : c.q, your: SES.your, right, ex: SES.inst ? SES.inst.ex : c.ex || '' });
+  }
+  SES.sinceNew = isNew ? 0 : SES.sinceNew + 1;
+  SES.last = c.id;
+  if (SES.mode !== 'srs') {
+    if (!ok) { SES.q.splice(SES.mode === 'subnet' ? 2 : 3, 0, c.id); SES.retry[c.id] = 1; }
+    else if (SES.retry[c.id] === 1) { SES.q.splice(8, 0, c.id); SES.retry[c.id] = 2; }
+  }
+  save(); markDirty(c.m);
+  next();
+}
+function override() {
+  if (!SES || SES.graded) return;
+  SES.res = true;
+  const F = $('#fb'); F.className = 'fb ok';
+  const v = F.querySelector('.verdict'); if (v) v.textContent = 'Засчитано';
+  $('#in') && $('#in').classList.replace('wrong', 'right');
+  showGrades(3, true);
+}
+
+// ---------- итог ----------
+function finish(empty) {
+  if (!SES) return;
+  clearInterval(TIMER); SES.ended = true; SES.waiting = false;
+  panel('sum');
+  const dur = Date.now() - SES.t0, pct = SES.n ? Math.round(SES.good / SES.n * 100) : 0;
+  $('#sum-title').textContent = SES.n ? 'Сессия: ' + plural(SES.n, 'ответ', 'ответа', 'ответов') + ', ' + pct + '% верно' : (empty ? 'Сейчас нечего повторять' : 'Сессия завершена');
+  $('#sum-tiles').innerHTML = [[mmss(dur), 'время'], [SES.n, 'ответов'], [pct + '%', 'верно'], [SES.newN, 'новых карточек'], [SES.wrong.length, 'ошибок']].map(x => '<div><b>' + esc(x[0]) + '</b><span>' + x[1] + '</span></div>').join('');
+  const ms = Object.keys(SES.mods).map(Number).sort((a, b) => NO[a] - NO[b]);
+  $('#sum-mods').innerHTML = ms.length ? '<h3>По модулям</h3>' + ms.map(m => { const v = SES.mods[m], p = Math.round(v[1] / v[0] * 100); return '<div class="mrow"><span>' + esc(mname(m)) + '</span><div class="bar"><i class="k-mat" style="width:' + p + '%"></i></div><span>' + v[1] + '/' + v[0] + '</span></div>'; }).join('') : '';
+  $('#sum-wh').hidden = !SES.wrong.length;
+  $('#sum-wrong').innerHTML = SES.wrong.map(w => '<li><div>' + fmt(w.q) + '</div>' + (w.your ? '<div class="small mute">Ты: ' + esc(String(w.your).slice(0, 300)) + '</div>' : '') + '<div class="ans">Верно: ' + fmt(String(w.right).slice(0, 600)) + '</div>' + (w.ex ? '<div class="small mute">' + fmt(w.ex) + '</div>' : '') + '</li>').join('');
+  const tm = addDays(today(), 1); let n = 0;
+  for (const c of CARDS) { const st = stOf(c.id); if (st && !st.sus && st.s && inScope(c) && (st.s !== 2 || dayKey(st.due) <= tm)) n++; }
+  $('#sum-next').textContent = 'Завтра ждёт ' + plural(n, 'карточка', 'карточки', 'карточек') + ' к повторению плюс новые. Вернись завтра: интервалы работают только при регулярности.';
+  save(); flushSoon();
+}
+
+// ---------- прогресс ----------
+function renderProgress() {
+  const t = today(); let tot = 0, mat = 0, yng = 0, seen = 0;
+  const rows = ALL.map(m => {
+    const r = { n: 0, nw: 0, lrn: 0, yng: 0, mat: 0, lc: 0 };
+    for (const c of CARDS) { if (c.m !== m) continue; r.n++; const st = stOf(c.id); if (isNewSt(st)) r.nw++; else if (st.s === 2) { if (st.iv >= 21) r.mat++; else r.yng++; } else r.lrn++; if (st && st.l >= 4) r.lc++; }
+    tot += r.n; mat += r.mat; yng += r.yng; seen += r.n - r.nw;
+    const w = x => (r.n ? x / r.n * 100 : 0).toFixed(1) + '%', a = S.ms[m];
+    return (PARTS.some(p => p[1][0] === m) ? '<h3 class="part">' + esc(PARTS.find(p => p[1][0] === m)[0]) + '</h3>' : '') + '<div class="mrow"><span>' + esc(mname(m)) + '</span><div class="bar" title="освоено ' + r.mat + ', повторяется ' + r.yng + ', в изучении ' + r.lrn + ', новых ' + r.nw + '"><i class="k-mat" style="width:' + w(r.mat) + '"></i><i class="k-yng" style="width:' + w(r.yng) + '"></i><i class="k-lrn" style="width:' + w(r.lrn) + '"></i><i class="k-new" style="width:' + w(r.nw) + '"></i></div><span class="small">' + (r.n ? (r.n - r.nw) + '/' + r.n : '—') + (a && a[0] ? ' · ' + Math.round(a[1] / a[0] * 100) + '%' : '') + '</span></div>';
+  });
+  const pct = tot ? Math.round((mat + yng * 0.5) / tot * 100) : 0, sk = streak(), td = S.days[t] || { n: 0 };
+  $('#p-title').textContent = 'Освоено ' + pct + '% · серия ' + plural(sk, 'день', 'дня', 'дней');
+  let tn = 0, tok = 0, tms = 0; for (const k in S.days) { tn += S.days[k].n; tok += S.days[k].ok; tms += S.days[k].ms; }
+  $('#p-tiles').innerHTML = [[seen + '/' + tot, 'карточек начато'], [mat, 'освоено'], [td.n, 'ответов сегодня'], [tn, 'ответов всего'], [tn ? Math.round(tok / tn * 100) + '%' : '—', 'верных ответов'], [Math.round(tms / 36e5 * 10) / 10 + ' ч', 'в тренажёре']].map(x => '<div><b>' + esc(x[0]) + '</b><span>' + x[1] + '</span></div>').join('');
+  $('#p-mods').innerHTML = rows.join('') + '<p class="small mute">Справа: начато/всего · доля верных ответов за всё время.</p>';
+  const act = [], lab = []; for (let i = 27; i >= 0; i--) { const k = addDays(t, -i); act.push((S.days[k] || {}).n || 0); lab.push(k); }
+  $('#p-act').innerHTML = colBars(act, lab);
+  const leech = CARDS.filter(c => { const s = stOf(c.id); return s && s.l >= 4; }).sort((a, b) => stOf(b.id).l - stOf(a.id).l).slice(0, 30);
+  $('#p-leech').innerHTML = leech.length ? leech.map(c => '<li>' + fmt(c.q) + ' <span class="small mute">· модуль ' + NO[c.m] + ' · ошибок ' + stOf(c.id).l + '</span> <button class="ghost" data-reset="' + c.id + '">Сброс</button></li>').join('') : '<li class="mute">Пока нет — отлично.</li>';
+}
+
+// ---------- список карточек ----------
+let cardLimit = 150;
+function stateLabel(st) {
+  if (isNewSt(st)) return 'новая';
+  if (st.sus) return 'на паузе';
+  if (st.s === 1) return 'изучение';
+  if (st.s === 3) return 'переучивание';
+  return 'повторение · ' + fmtIv(st.iv * DAY) + ' · E ' + st.e.toFixed(2).replace('.', ',');
+}
+function cardRows() {
+  const q = C.norm($('#cs').value), m = Number($('#cm').value) || 0, f = $('#cst').value, t = today();
+  return CARDS.slice().sort((a, b) => NO[a.m] - NO[b.m] || a.n - b.n).filter(c => {
+    if (m && c.m !== m) return false;
+    if (q && !C.norm(c.q).includes(q)) return false;
+    const st = stOf(c.id);
+    if (f === 'new') return isNewSt(st);
+    if (f === 'lrn') return st && (st.s === 1 || st.s === 3);
+    if (f === 'rev') return st && st.s === 2;
+    if (f === 'due') return st && !st.sus && st.s && (st.s !== 2 || dayKey(st.due) <= t);
+    if (f === 'sus') return st && st.sus;
+    if (f === 'leech') return st && st.l >= 4;
+    return true;
+  });
+}
+function renderCards(reset) {
+  if (reset) { cardLimit = 150; if (!$('#cm').options.length) $('#cm').innerHTML = '<option value="">Все модули</option>' + ALL.map(m => '<option value="' + m + '">' + esc(mname(m)) + '</option>').join(''); }
+  const list = cardRows(), now = Date.now();
+  $('#c-total').textContent = 'Всего ' + plural(CARDS.length, 'карточка', 'карточки', 'карточек') + ' · найдено ' + list.length + '. Задачи-генераторы каждый раз создают новый вариант.';
+  $('#cardlist tbody').innerHTML = list.slice(0, cardLimit).map(c => {
+    const st = stOf(c.id);
+    const nx = isNewSt(st) ? '—' : st.due <= now ? 'сейчас' : 'через ' + fmtIv(st.due - now);
+    return '<tr><td>' + NO[c.m] + '</td><td>' + fmt(c.q.length > 180 ? c.q.slice(0, 180) + '…' : c.q) + '</td><td>' + TYPES[c.t] + ' · ' + c.lvl + '</td><td>' + stateLabel(st) + '</td><td>' + nx + '</td><td>' + (st ? st.l : 0) + '</td><td><button data-sus="' + c.id + '">' + (st && st.sus ? 'Вернуть' : 'Пауза') + '</button>' + (st ? '<button data-reset="' + c.id + '">Сброс</button>' : '') + '</td></tr>';
+  }).join('');
+  $('#c-more').hidden = list.length <= cardLimit;
+}
+function resetCard(id) { const now = Date.now(); S.cards[id] = Object.assign(C.blank(now), { t: now }); save(); markDirty(BY[id] ? BY[id].m : Number(id.slice(1, id.indexOf('-')))); toast('Карточка снова новая'); }
+function toggleSus(id) { const now = Date.now(), st = stOf(id) || Object.assign(C.blank(now), {}); S.cards[id] = Object.assign({}, st, { sus: !st.sus, t: now }); save(); markDirty(BY[id].m); }
+
+// ---------- настройки ----------
+function renderPrefs() {
+  const s = S.set;
+  $('#p-theme').value = s.theme || ''; $('#p-new').value = s.newPerDay; $('#p-steps').value = s.steps.join(' '); $('#p-rsteps').value = s.rsteps.join(' '); $('#p-max').value = s.maxIv; $('#p-order').value = s.order;
+  $$('#p-lvls input').forEach(i => { i.checked = s.lvls.includes(i.value); });
+  $('#x-export').hidden = INFRAME && !DL;
+}
+const steps = v => String(v).split(/[\s,;]+/).map(Number).filter(x => x > 0 && x < 1440).slice(0, 6);
+function setPref() {
+  const s = S.set;
+  s.newPerDay = Math.max(0, Math.min(300, Math.round(Number($('#p-new').value) || 0)));
+  const st = steps($('#p-steps').value); if (st.length) s.steps = st;
+  s.rsteps = steps($('#p-rsteps').value);
+  s.maxIv = Math.max(7, Math.min(3650, Math.round(Number($('#p-max').value) || 365)));
+  s.order = $('#p-order').value;
+  s.theme = $('#p-theme').value; applyLook();
+  const lv = $$('#p-lvls input').filter(i => i.checked).map(i => i.value); s.lvls = lv.length ? lv : ['J'];
+  touchSet();
+}
+function touchSet() { S.su = Date.now(); save(); markDirty(); }
+
+// ---------- экспорт / импорт ----------
+const INFRAME = !!(globalThis.claude && globalThis.claude.use);
+let DL = null;
+async function exportJson() {
+  const data = JSON.stringify(S), name = 'ais-trainer-' + today() + '.json';
+  if (DL) { try { await DL.save({ filename: name, data }); toast('Файл передан на сохранение'); } catch (e) { if (!e || e.code !== 'declined') toast('Не удалось сохранить файл. Используй «Копировать прогресс».'); } return; }
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); toast('Файл сохранён в папку загрузок'); }
+  catch (e) { toast('Скачивание недоступно. Используй «Копировать прогресс».'); }
+}
+async function copyJson() { try { await navigator.clipboard.writeText(JSON.stringify(S)); toast('Прогресс скопирован — вставь в текстовый файл'); } catch (e) { toast('Браузер не дал доступ к буферу обмена'); } }
+function mergeIn(x) {
+  let n = 0;
+  if (x.ra && x.ra > (S.ra || 0)) applyReset(x.ra);
+  for (const id in (x.cards || {})) { const r = x.cards[id], l = S.cards[id]; if (r && typeof r.s === 'number' && r.t >= (S.ra || 0) && (!l || (r.t || 0) > (l.t || 0))) { S.cards[id] = Object.assign({}, r); n++; } }
+  for (const k in (x.days || {})) { const a = S.days[k], b = x.days[k]; if (b && (!a || (b.n || 0) > (a.n || 0))) S.days[k] = Object.assign({}, b); }
+  for (const m in (x.ms || {})) { const a = S.ms[m] || [0, 0], b = x.ms[m]; if (b && b[0] > a[0]) S.ms[m] = b.slice(); }
+  if (x.set && (x.su || 0) > (S.su || 0)) { S.set = setFrom(x.set); S.su = x.su; applyLook(); }
+  mergeTh(x.th);
+  return n;
+}
+function mergeTh(th) { let ch = false; for (const m in (th || {})) if (!S.th[m]) { S.th[m] = th[m]; ch = true; } return ch; }
+function applyReset(ra) { S.ra = ra; for (const id in S.cards) if ((S.cards[id].t || 0) < ra) delete S.cards[id]; }
+function importFile(file) {
+  const fr = new FileReader();
+  fr.onload = () => {
+    try { const x = JSON.parse(fr.result); if (!x || typeof x !== 'object' || !x.cards) throw 0; const n = mergeIn(x); save(); markAll(); toast('Импорт: обновлено ' + plural(n, 'карточка', 'карточки', 'карточек')); renderPrefs(); }
+    catch (e) { toast('Это не файл прогресса тренажёра'); }
+  };
+  fr.readAsText(file);
+}
+function askReset() {
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = '<div role="dialog" aria-modal="true"><h2>Сбросить весь прогресс?</h2><p class="mute">Все карточки снова станут новыми, статистика обнулится. Сначала можно скачать копию.</p><div class="btns"><button class="ghost danger" id="r-yes">Сбросить</button><button class="act" id="r-no">Отмена</button></div></div>';
+  document.body.appendChild(m);
+  m.querySelector('#r-no').onclick = () => m.remove();
+  m.querySelector('#r-yes').onclick = () => { const ra = Date.now(), set = S.set, su = S.su; S = fresh(); S.set = set; S.su = su; S.ra = ra; save(); markAll(); m.remove(); toast('Прогресс сброшен'); renderPrefs(); };
+  m.querySelector('#r-no').focus();
+}
+
+// ---------- синхронизация между устройствами: секретный GitHub Gist (см. sync.js) ----------
+let GS = null;
+const enc = s => [s.s, s.st, Math.round(s.e * 100), s.iv, s.due, s.r, s.l, s.t, s.sus ? 1 : 0];
+const dec = a => ({ s: a[0], st: a[1], e: a[2] / 100, iv: a[3], due: a[4], r: a[5], l: a[6], t: a[7], sus: !!a[8] });
+const SYNC = {
+  off: 'Прогресс хранится только на этом устройстве. Чтобы заниматься и с телефона, и с компьютера, подключи синхронизацию в «Настройках».',
+  busy: 'Синхронизирую прогресс…',
+  net: 'Нет связи с GitHub — прогресс сохранён на устройстве и уйдёт при следующей синхронизации.',
+  bad: 'GitHub не принял токен: он истёк или отозван. Подключи новый в «Настройках».',
+  scope: 'У токена нет права gist. Создай токен с галочкой gist и подключи его заново в «Настройках».',
+  limit: 'GitHub просит подождать — синхронизирую через пару минут.'
+};
+const when = t => { const d = new Date(t), hm = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }); return dayKey(t) === today() ? 'в ' + hm : d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + ' в ' + hm; };
+function setSync(k, t) {
+  if (k === 'busy' && GS && GS.at()) return; // во время фоновой синхронизации оставляем прошлое «синхронизировано»
+  const txt = k === 'ok' || k === 'busy' && t ? 'Прогресс синхронизирован ' + when(t || (GS && GS.at()) || Date.now()) + ' — он общий для телефона и компьютера.' : SYNC[k] || SYNC.off;
+  $('#sync').textContent = txt; $('#p-sync').textContent = k === 'off' || !SYNC[k] && k !== 'ok' ? 'Сейчас прогресс хранится только на этом устройстве.' : txt;
+  gsView();
+}
+function gsView() {
+  const on = !!(GS && GS.on());
+  $('#gs-off').hidden = on; $('#gs-on').hidden = !on;
+  $('#gs-who').textContent = on && GS.login() ? 'Аккаунт GitHub: ' + GS.login() : '';
+}
+function markDirty() { if (GS) GS.dirty(); }
+function markAll() { if (GS) GS.dirty(); }
+function flushSoon() { if (GS && GS.on()) GS.sync(); }
+function pack() {
+  const c = {}; for (const id in S.cards) c[id] = enc(S.cards[id]);
+  const set = Object.assign({}, S.set); delete set.voice; // голос у каждого устройства свой
+  return { app: 'ais-trainer', v: 2, c, days: S.days, set, su: S.su || 0, ra: S.ra || 0, ms: S.ms, th: S.th };
+}
+function mergeRemote(x) {
+  if (!x || x.app !== 'ais-trainer' || !x.c) return false;
+  const before = JSON.stringify(S), cards = {};
+  for (const id in x.c) cards[id] = dec(x.c[id]);
+  mergeIn({ cards, days: x.days, set: x.set ? Object.assign({}, x.set, { voice: S.set.voice }) : null, su: x.su, ra: x.ra, ms: x.ms, th: x.th });
+  if (!S.set.voice) delete S.set.voice;
+  return JSON.stringify(S) !== before;
+}
+function onRemote() {
+  save(); refreshQuiet();
+  if (!$('#v-prefs').hidden && !$('#v-prefs').contains(document.activeElement)) renderPrefs();
+}
+function initSync() {
+  GS = globalThis.GistSync ? globalThis.GistSync({ file: 'ais-trainer.json', desc: 'Тренажёр AIS — прогресс (синхронизация)', key: 'ais-sync', pack, merge: mergeRemote, changed: onRemote, status: setSync }) : null;
+  if (!GS) setSync('off'); else gsView();
+}
+const GS_ERR = { format: 'Это не похоже на токен GitHub: он начинается с ghp_ или github_pat_.', 401: 'GitHub не принял токен — проверь, что он скопирован целиком.', 403: SYNC.scope, 404: SYNC.scope, 422: SYNC.scope };
+$('#gs-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!GS) return;
+  const b = $('#gs-go'); b.disabled = true; b.textContent = 'Подключаю…';
+  try { const who = await GS.connect($('#gs-tok').value); $('#gs-tok').value = ''; toast('Синхронизация подключена' + (who ? ': ' + who : '')); }
+  catch (err) { const s = err && err.status; toast(GS_ERR[s] || 'Нет связи с GitHub. Проверь интернет и попробуй ещё раз.'); setSync('off'); }
+  b.disabled = false; b.textContent = 'Подключить'; gsView();
+});
+$('#gs-now').onclick = () => { if (GS) GS.sync(); };
+$('#gs-copy').onclick = async () => { try { await navigator.clipboard.writeText(GS.token()); toast('Токен скопирован. Перешли его себе на телефон и вставь в настройках приложения там.'); } catch (e) { toast('Браузер не дал доступ к буферу обмена'); } };
+$('#gs-out').onclick = () => { if (GS) { GS.disconnect(); gsView(); toast('Синхронизация отключена на этом устройстве. Прогресс остался и здесь, и в GitHub.'); } };
+function refreshQuiet() {
+  const h = location.hash.slice(1);
+  if (!SES && (h === '' || h === 'train')) showHome();
+  else if (h === 'progress') renderProgress();
+}
+
+// ---------- события ----------
+$('#lens').addEventListener('click', e => { const b = e.target.closest('[data-len]'); if (!b) return; UI.len = Number(b.dataset.len); S.set.sessMin = UI.len; touchSet(); showHome(); });
+$('#modes').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (!b) return; UI.mode = b.dataset.mode; showHome(); });
+$('#modchips').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; const m = Number(b.dataset.m), s = S.set.mods; S.set.mods = s.includes(m) ? s.filter(x => x !== m) : s.concat(m); touchSet(); showHome(); });
+const setMods = list => { S.set.mods = list; touchSet(); showHome(); };
+$('#m-all').onclick = () => setMods(ALL.slice());
+$('#m-none').onclick = () => setMods([]);
+$('#parts').addEventListener('click', e => { const b = e.target.closest('[data-part]'); if (b) setMods(PARTS[Number(b.dataset.part)][1].slice()); });
+$('#go').onclick = () => { if (UI.mode !== 'subnet' && !S.set.mods.length) { toast('Выбери хотя бы один модуль'); return; } startSession(UI.mode, UI.len); };
+$('#s-end').onclick = () => finish(false);
+$('#w-now').onclick = () => { if (SES && SES.waitCard) { SES.waiting = false; $('#wait').hidden = true; $('#card').hidden = false; show(SES.waitCard); } };
+$('#w-more').onclick = () => { if (SES) { SES.extraNew += 10; next(); } };
+$('#w-end').onclick = () => finish(false);
+$('#t-go').onclick = closeTheory;
+$('#th-list').addEventListener('toggle', e => { const d = e.target; if (!d.matches || !d.matches('details[data-m]')) return; const m = Number(d.dataset.m); if (d.open) { OPEN_TH.add(m); if (!S.th[m] && TH[m]) { S.th[m] = Date.now(); save(); markDirty(); } } else OPEN_TH.delete(m); }, true);
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-th]'); if (!b) return;
+  const m = Number(b.dataset.th); if (!TH[m]) return;
+  if (SES && !SES.ended && !$('#study').hidden && !$('#card').hidden) openTheory(m); else showTheoryIn(m);
+});
+$('#sum-more').onclick = () => { const m = SES ? SES.mode : 'srs'; SES = null; startSession(m, 10); };
+$('#sum-home').onclick = () => { SES = null; showHome(); };
+$('#ans').addEventListener('click', e => {
+  if (!SES || SES.done) return;
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'check') { e.preventDefault(); if (SES.kind === 'x') checkMulti(); else if (SES.kind === 'o') checkOrder(); else if (SES.kind === 'i') checkInput(); return; }
+  if (b.id === 'reveal') return reveal(false);
+  if (b.id === 'skipw') return reveal(true);
+  if (SES.kind === 'm' && b.dataset.i != null) return answerMcq(Number(b.dataset.i));
+  if (SES.kind === 'x' && b.dataset.i != null) { const i = Number(b.dataset.i); if (SES.sel.has(i)) SES.sel.delete(i); else SES.sel.add(i); b.classList.toggle('sel'); return; }
+  if (SES.kind === 'o') { if (b.dataset.k != null) { SES.seq.push(Number(b.dataset.k)); drawOrder(); } else if (b.dataset.s != null) { SES.seq.splice(Number(b.dataset.s), 1); drawOrder(); } }
+});
+$('#ans').addEventListener('submit', e => { e.preventDefault(); if (SES && !SES.done && SES.kind === 'i') checkInput(); });
+$('#grades').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'override') return override(); if (b.dataset.g) grade(Number(b.dataset.g)); });
+$('#fb').addEventListener('change', e => { if (e.target.matches('#kp input')) oralScore(); });
+document.addEventListener('keydown', e => {
+  if (!SES || SES.ended || $('#study').hidden || SES.waiting || e.altKey) return;
+  if (!$('#theory').hidden) { if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); closeTheory(); } return; }
+  const tag = e.target.tagName, inField = tag === 'INPUT' || tag === 'TEXTAREA';
+  if (SES.done) {
+    if (inField && e.target.type === 'checkbox') { if (e.key === ' ') return; }
+    else if (inField && !e.target.readOnly) return;
+    if (/^[1-4]$/.test(e.key)) { const b = $('#grades [data-g="' + e.key + '"]'); if (b) { e.preventDefault(); b.click(); } }
+    else if (e.key === 'Enter' || (e.key === ' ' && tag !== 'BUTTON')) { const b = $('#grades .rec') || $('#grades [data-g]'); if (b) { e.preventDefault(); b.click(); } }
+    return;
+  }
+  if (inField) { if (SES.kind === 'q' && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); reveal(false); } return; }
+  if (e.ctrlKey || e.metaKey) return;
+  if (/^[1-9]$/.test(e.key)) { const b = $$(SES.kind === 'o' ? '#pool .opt' : '#ans .opt')[Number(e.key) - 1]; if (b) { e.preventDefault(); b.click(); } }
+  else if (e.key === 'Enter') { const b = $('#check'); if (b && !b.disabled) { e.preventDefault(); b.click(); } }
+  else if (e.key === 'Backspace' && SES.kind === 'o' && SES.seq.length) { e.preventDefault(); SES.seq.pop(); drawOrder(); }
+});
+['#cs', '#cm', '#cst'].forEach(s => $(s).addEventListener('input', () => renderCards(false)));
+$('#c-more').onclick = () => { cardLimit += 300; renderCards(false); };
+document.addEventListener('click', e => {
+  const r = e.target.closest('[data-reset]'), p = e.target.closest('[data-sus]');
+  if (r) { resetCard(r.dataset.reset); if (!$('#v-cards').hidden) renderCards(false); else renderProgress(); }
+  if (p) { toggleSus(p.dataset.sus); renderCards(false); }
+});
+['#p-theme', '#p-new', '#p-steps', '#p-rsteps', '#p-max', '#p-order'].forEach(s => $(s).addEventListener('change', setPref));
+$('#p-lvls').addEventListener('change', setPref);
+$('#x-export').onclick = exportJson;
+$('#x-copy').onclick = copyJson;
+$('#x-import').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) importFile(f); e.target.value = ''; });
+$('#x-reset').onclick = askReset;
+addEventListener('hashchange', () => { if (SES && !SES.ended && location.hash.slice(1) !== 'train' && location.hash !== '') { /* сессия продолжает жить */ } route(); });
+addEventListener('claude:export', e => { try { e.detail.setRows('#cardlist', cardRows().map(c => { const st = stOf(c.id); return { 'Модуль': mname(c.m), 'Вопрос': c.q, 'Тип': TYPES[c.t], 'Уровень': c.lvl, 'Состояние': stateLabel(st), 'Ошибок': String(st ? st.l : 0) }; })); } catch (err) { /* нет экспорта */ } });
+addEventListener('pagehide', save);
+
+// ---------- запуск ----------
+function boot(data) {
+  if (data && data.ses && !data.ses.ended) {
+    SES = Object.assign({ retry: {}, rnd: {}, q: [], mods: {}, wrong: [] }, data.ses, { waiting: false, cur: null });
+    if (location.hash.slice(1) === 'train' || !location.hash) { panel('study'); clearInterval(TIMER); TIMER = setInterval(tick, 1000); tick(); next(); }
+  }
+  route();
+  initSync();
+}
+const hot = globalThis.claude && globalThis.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => ({ ses: SES && !SES.ended ? { mode: SES.mode, t0: SES.t0, lim: SES.lim, n: SES.n, good: SES.good, ms: SES.ms, mods: SES.mods, wrong: SES.wrong, newN: SES.newN, sinceNew: SES.sinceNew, extraNew: SES.extraNew, q: SES.q, retry: SES.retry, timeUp: SES.timeUp } : null }));
+if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data ? hot.data : {});
+}
