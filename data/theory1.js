@@ -261,7 +261,9 @@ FR: droits d'accès · propriétaire — владелец · journal système ·
 
 ## Виртуализация
 - Гипервизор типа 1 работает прямо на железе (ESXi, Hyper-V, Proxmox VE/KVM). Тип 2 — поверх ОС (VirtualBox, VMware Workstation): для лаб.
-- Снимок (snapshot) — не бэкап: он лежит на том же хранилище, разрастается и тормозит VM. Держать часы или дни, не месяцы.
+- VMware vSphere: ESXi — гипервизор на сервере, vCenter — центральная консоль кластера, datastore — общее хранилище (диски Thin или Thick), vSwitch/vDS — виртуальный коммутатор с порт-группами и VLAN.
+- Hyper-V: три типа vSwitch — External (в физическую сеть), Internal (хост ↔ VM) и Private (только между VM); диски VHDX (Gen 2 = UEFI/Secure Boot); снимки называются Checkpoints; в кластере — Live Migration и Hyper-V Replica (асинхронная репликация для PRA).
+- Снимок (snapshot / checkpoint) — не бэкап: он лежит на том же хранилище, разрастается и тормозит VM. Держать часы или дни, не месяцы.
 - vMotion / Live Migration — перенос работающей VM между хостами без остановки. HA перезапускает VM на другом хосте при отказе, DRS балансирует нагрузку.
 - Интерфейсы управления (vCenter, ESXi, iDRAC/iLO) — только в отдельном VLAN администрирования: через уязвимости ESXi шифровальщики выключали целые фермы.
 

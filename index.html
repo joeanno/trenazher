@@ -83,6 +83,7 @@ details.mods summary{cursor:pointer;color:var(--mute);font-size:15px;min-height:
 .sbar .ghost{margin-left:auto}
 .ghost{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 14px;min-height:44px}
 .ghost:hover{border-color:var(--mute)}
+.ghost.on{border-color:var(--blue);color:var(--blue);font-weight:600}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,3vw,32px);max-width:860px}
 .meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mute);margin-bottom:14px}
 .meta span{background:var(--soft);border-radius:999px;padding:3px 10px}
@@ -136,8 +137,34 @@ textarea{width:100%;font-size:17px;padding:12px 14px;border-radius:12px;border:1
 .trap{border-left:3px solid var(--red);padding:8px 14px;background:color-mix(in srgb,var(--red) 6%,var(--card));border-radius:0 8px 8px 0}
 .fr{border-left:3px solid var(--blue);padding:8px 14px;background:color-mix(in srgb,var(--blue) 6%,var(--card));border-radius:0 8px 8px 0}
 #theory h2{font-size:clamp(24px,3vw,30px);margin-bottom:4px}
+.bsteps{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 16px}
+.bstep{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:13px;min-height:36px;color:var(--mute)}
+.bstep:hover{border-color:var(--blue);color:var(--ink)}
+.bstep.on{background:var(--blue);color:var(--on);border-color:var(--blue);font-weight:600}
+.bstep.done{border-color:var(--ok);color:var(--ok)}
+.bstep.on.done{background:var(--ok);color:var(--on);border-color:var(--ok)}
+details.inline-th{margin:0 0 16px;border:1px solid var(--line);border-left:3px solid var(--blue);border-radius:10px;background:var(--soft);padding:8px 14px}
+details.inline-th summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--blue);list-style:none;display:flex;align-items:center;gap:6px;min-height:28px}
+details.inline-th summary::-webkit-details-marker{display:none}
+details.inline-th summary::after{content:'▾';margin-left:auto;opacity:.7;transition:transform .15s}
+details.inline-th[open] summary::after{transform:rotate(180deg)}
+details.inline-th .theory{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:15px;line-height:1.5}
+details.inline-th .theory ul{padding-left:18px;margin:4px 0}
+details.inline-th .theory li{margin:4px 0}
+details.inline-th.fb-th{margin:12px 0 4px;background:var(--card)}
+.blk-card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;background:var(--soft)}
+.blk-head{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:6px}
+.blk-head h3{margin:0;font-size:16px}
+.blk-head .blk-act{border:0;border-radius:8px;background:var(--blue);color:var(--on);font-weight:600;font-size:13px;padding:7px 12px;min-height:36px}
+.mod-go{border:1px solid var(--blue);background:transparent;color:var(--blue);border-radius:8px;font-weight:600;font-size:13px;padding:6px 11px;min-height:34px;margin-left:8px}
+.mod-go:hover{background:var(--blue);color:var(--on)}
+.prio-box{border:1px solid color-mix(in srgb,var(--blue) 35%,var(--line));background:color-mix(in srgb,var(--blue) 5%,var(--card));border-radius:14px;padding:16px 18px;margin:12px 0 18px}
+.prio-box h2{font-size:18px;margin:0 0 6px}
+.prio-box p{margin:0 0 10px;font-size:15px}
+.bprog{height:6px;border-radius:4px;background:var(--line);overflow:hidden;margin:8px 0 4px}
+.bprog i{display:block;height:100%;background:var(--blue);transition:width .2s}
 details.tmod{border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--card)}
-details.tmod summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:space-between;align-items:baseline;padding:12px 16px;min-height:48px;font-weight:600}
+details.tmod summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:space-between;align-items:center;padding:12px 16px;min-height:48px;font-weight:600}
 details.tmod summary small{font-weight:400;color:var(--mute);font-size:14px}
 details.tmod .theory{padding:0 18px 14px}
 .part{margin:26px 0 8px;font-size:19px}
@@ -194,7 +221,7 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
   <div class="brand">Тренажёр AIS</div>
   <nav>
     <a href="#train" class="on">Тренировка</a>
-    <a href="#theory">Теория</a>
+    <a href="#theory">Курс и теория</a>
     <a href="#progress">Прогресс</a>
     <a href="#cards">Карточки</a>
     <a href="#prefs">Настройки</a>
@@ -214,20 +241,22 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
           <div><b id="n-new">0</b><span>новых на сегодня</span></div>
         </div>
         <div class="cur" id="cur" hidden>
-          <span class="k">Сейчас изучаешь</span>
+          <span class="k">Следующий шаг по плану</span>
           <b id="cur-name"></b>
+          <span class="small mute" id="cur-block" style="display:block;margin:2px 0"></span>
+          <div class="bprog" id="cur-prog"><i style="width:0%"></i></div>
           <span class="small mute" id="cur-note"></span>
-          <div><button class="link" id="cur-th">Открыть теорию модуля</button></div>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:4px"><button class="link" id="cur-th">Открыть теорию модуля</button><a href="#theory" class="link" style="display:inline-block">Выбрать тему в курсе →</a></div>
         </div>
         <div class="row" id="lens"><b>Длительность</b>
           <button class="chip" data-len="10">10 мин</button><button class="chip" data-len="20">20 мин</button><button class="chip" data-len="30">30 мин</button><button class="chip" data-len="45">45 мин</button><button class="chip" data-len="60">1 час</button><button class="chip" data-len="0">без лимита</button>
         </div>
         <div class="row" id="modes"><b>Режим</b>
-          <button class="chip" data-mode="srs">Интервальная сессия</button><button class="chip" data-mode="subnet">Подсети</button><button class="chip" data-mode="oral">Собеседование</button><button class="chip" data-mode="weak">Слабые места</button>
+          <button class="chip" data-mode="lesson">Урок: теория → карточки</button><button class="chip" data-mode="srs">Повторение (SM-2)</button><button class="chip" data-mode="subnet">Подсети</button><button class="chip" data-mode="oral">Собеседование</button><button class="chip" data-mode="weak">Слабые места</button>
         </div>
         <p class="mute small" id="mode-note"></p>
         <details class="mods"><summary id="mods-sum">Модули</summary>
-          <div class="btns"><button class="ghost" id="m-all">Все</button><button class="ghost" id="m-none">Ни одного</button><span id="parts" style="display:contents"></span></div>
+          <div class="btns"><button class="act" id="m-job" style="min-height:44px;padding:8px 14px;font-size:14px">⚡ Приоритет для работы (11)</button><button class="ghost" id="m-all">Все 30</button><button class="ghost" id="m-none">Ни одного</button><span id="parts" style="display:contents"></span></div>
           <div class="modchips" id="modchips"></div>
         </details>
         <button class="big" id="go">Начать</button>
@@ -240,8 +269,9 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
         <h3 style="margin-top:22px">Серия занятий</h3>
         <div class="streak" id="streak">0</div>
         <p class="mute small" id="streak-note"></p>
-        <h3 style="margin-top:18px">Как устроена сессия</h3>
-        <p class="small mute">Нажимаешь «Начать» — и всё. Перед первой карточкой нового модуля открывается короткая теория. Ошибся — карточка вернётся через 1 минуту, потом через 10 минут, в этой же сессии. Ответил верно — уйдёт на 1 день, затем на 3, 8, 20 дней и дальше.</p>
+        <h3 style="margin-top:18px">Простой порядок занятий</h3>
+        <p class="small mute"><b>1. Новые темы:</b> режим «Урок: теория → карточки». Читаешь 1 короткий блок (1–2 мин) → сразу закрепляешь 4–10 карточками по нему. Внутри каждой карточки есть подсказка теории, а при ошибке она раскрывается сама.</p>
+        <p class="small mute"><b>2. Повторение:</b> 15–20 мин в день в режиме «Повторение (SM-2)» — алгоритм сам возвращает то, что пора освежить в памяти.</p>
       </div>
     </div>
   </div>
@@ -254,8 +284,9 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
       <button class="ghost" id="s-end">Закончить</button>
     </div>
     <article class="card" id="card">
-      <div class="meta"><span id="c-mod"></span><span id="c-type"></span><span id="c-lvl"></span><button id="c-th">Теория</button></div>
+      <div class="meta"><span id="c-mod"></span><span id="c-blk" hidden></span><span id="c-type"></span><span id="c-lvl"></span><button id="c-th">Весь конспект</button></div>
       <div class="q" id="q"></div>
+      <details class="inline-th" id="c-hint" hidden><summary id="c-hint-sum">Подсмотреть теорию блока</summary><div class="theory" id="c-hint-body"></div></details>
       <div id="ans"></div>
       <div id="fb" class="fb" hidden></div>
       <div id="grades" class="grades" hidden></div>
@@ -263,9 +294,16 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
     <article class="card" id="theory" hidden>
       <div class="meta"><span id="t-mod"></span><span id="t-kind"></span></div>
       <h2 id="t-title"></h2>
+      <div class="bsteps" id="t-steps" hidden></div>
       <div class="theory" id="t-body"></div>
-      <div class="btns"><button class="act" id="t-go">Понятно, к карточкам</button></div>
-      <p class="small mute">Enter — к карточкам. Конспект всегда доступен кнопкой «Теория» на карточке и во вкладке «Теория».</p>
+      <div class="btns"><button class="act" id="t-go">Понятно, к карточкам</button><button class="ghost" id="t-full" hidden>Показать весь модуль</button></div>
+      <p class="small mute">Enter — перейти к карточкам. Теория этого блока всегда под рукой прямо внутри каждой карточки.</p>
+    </article>
+    <article class="card" id="blk-done" hidden>
+      <div class="meta"><span id="bd-mod"></span><span>Блок пройден</span></div>
+      <h2 id="bd-title">Блок пройден!</h2>
+      <p class="mute" id="bd-note"></p>
+      <div class="btns"><button class="act" id="bd-next">Следующий блок →</button><button class="ghost" id="bd-retry">Повторить карточки блока</button><button class="ghost" id="bd-end">Закончить сессию</button></div>
     </article>
     <div id="wait" class="panel" hidden>
       <h2>Ждём возврата карточек</h2>
@@ -290,8 +328,17 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
 </section>
 
 <section id="v-theory" hidden>
-  <h1>Теория</h1>
-  <p class="mute" style="max-width:72ch">Короткий конспект каждого модуля: главное, ловушки и французские термины для собеседования. Отдельно сюда ходить не нужно — перед первой новой карточкой модуля конспект открывается сам, а во время занятия его можно открыть кнопкой «Теория».</p>
+  <h1>Курс и теория</h1>
+  <p class="mute" style="max-width:74ch">Весь курс разбит на короткие мини-блоки: читай один блок и сразу жми «Учить этот блок» — откроются карточки ровно по нему. Если не хочешь думать о порядке, просто выбери маршрут ниже и нажми «Начать урок».</p>
+  <div class="prio-box">
+    <h2>⚡ Быстрый маршрут к первой работе (11 ключевых модулей)</h2>
+    <p class="mute">Твоё CV и ответы RH (FR) → База сетей, подсети, TCP/DNS/DHCP, VLAN → Windows Server и AD → VMware/Hyper-V и облако → Microsoft 365 и Entra ID → ITIL → Траблшутинг → Собеседование (FR). Закрывает ~85% вопросов на Technicien N2 / Admin Sys Junior.</p>
+    <div class="btns">
+      <button class="act" id="th-start-job">Учить по быстрому маршруту →</button>
+      <button class="ghost" id="th-filter-job">Показать только 11 модулей</button>
+      <button class="ghost" id="th-filter-all">Показать все 30</button>
+    </div>
+  </div>
   <div id="th-list"></div>
 </section>
 
@@ -378,11 +425,12 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
   <h1>Как это работает</h1>
   <div class="panel">
     <h2>Что делать каждый день</h2>
-    <p>Открыть тренажёр, выбрать длительность (например, «45 мин» или «1 час») и нажать «Начать сессию». Больше ничего выбирать не нужно: тренажёр сам ведёт по курсу — 29 модулей в четырёх частях (сети → системы → безопасность → практика и собеседование).</p>
+    <p>Больше не нужно прыгать между текстовыми файлами: весь курс (30 модулей, включая твоё CV и ответы RH) собран здесь и разбит на короткие мини-блоки теории.</p>
     <ul>
-      <li><b>Теория встроена.</b> Перед первой новой карточкой каждого модуля открывается короткий конспект: главное, типичные ловушки и французские термины. Во время занятия его можно открыть кнопкой «Теория» на карточке или из пояснения после ответа. Все конспекты собраны во вкладке «Теория».</li>
-      <li><b>Пояснение после каждого ответа</b> объясняет, почему верно именно так, а не только называет ответ.</li>
-      <li><b>Время не пропадает.</b> Если выбрана длительность, а повторения и новые карточки на сегодня закончились раньше, тренажёр сам добавляет новые карточки сверх дневного лимита (не больше ещё одного лимита), пока идёт время.</li>
+      <li><b>Урок: теория → карточки.</b> Главный режим для новых тем: читаешь один короткий блок (1–2 минуты) → сразу закрепляешь 4–10 карточками ровно по нему → переходишь к следующему блоку.</li>
+      <li><b>Теория внутри каждой карточки.</b> Забыл, как объяснить? Нажми «📖 Подсмотреть теорию блока» прямо внутри карточки. Если ошибся или нажал «Не знаю» — нужный блок теории раскроется сам под пояснением.</li>
+      <li><b>Повторение (SM-2).</b> 15–20 минут в день: алгоритм сам возвращает изученное в нужный день, чтобы знания не выветривались.</li>
+      <li><b>⚡ Приоритет для работы.</b> В один клик включает 11 самых важных модулей для первых собеседований (CV/RH, базовые сети, AD, VMware/Hyper-V, M365/Entra ID, ITIL, траблшутинг и собеседование FR).</li>
     </ul>
     <h2>Три вида памяти, три механизма</h2>
     <ol>
@@ -456,6 +504,7 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
 <script src="data/m27.js"></script>
 <script src="data/m28.js"></script>
 <script src="data/m29.js"></script>
+<script src="data/m30.js"></script>
 <script src="data/theory1.js"></script>
 <script src="data/theory2.js"></script>
 <script src="data/theory3.js"></script>

@@ -51,6 +51,12 @@ FR: autorité de certification · certificat racine / intermédiaire · chaîne 
 - Политики соответствия (compliance): шифрование, версия ОС, антивирус, PIN. Conditional Access пускает только совместимые устройства.
 - Autopilot: новый ПК из коробки сам регистрируется, политики и приложения ставятся после входа пользователя.
 
+## Повседневное администрирование (N2 / PME)
+- Лицензии до 300 чел.: Business Basic (веб + Exchange/Teams), Business Standard (+ десктопный Office), Business Premium (+ Entra ID P1 с Conditional Access, Intune, Defender for Business). Крупнее — E3 / E5.
+- Boîte aux lettres partagée (общий ящик): бесплатна до 50 ГБ, вход напрямую заблокирован, сотрудникам дают права Accès total, Envoyer en tant que или Envoyer de la part de.
+- Liste de distribution только пересылает письма; Groupe Microsoft 365 создаёт ещё канал Teams, сайт SharePoint и общий календарь.
+- Потеря телефона с MFA → проверить личность сотрудника и нажать «Require re-register MFA» в Entra ID. Для долгосрочной защиты данных нужен отдельный бэкап (например, Veeam for M365).
+
 ## Почта, данные, аудит
 - Exchange Online: Defender for Office 365 (Safe Links, Safe Attachments), правила транспорта, запрет автопересылки наружу.
 - SharePoint и OneDrive: ограничить внешний общий доступ; ссылки «для всех» — с осторожностью.
@@ -281,5 +287,35 @@ FR: gestion des incidents · demande de service · gestion des problèmes · ges
 
 ! Ловушка: «у нас есть SIEM» не значит «мы видим атаки». Без политики аудита на источниках, правильного времени и проверенных правил SIEM — просто дорогое хранилище.
 
-FR: journalisation · journal d'événements · collecte centralisée · règle de détection · horodatage — метка времени · conservation des journaux · corrélation.`
+FR: journalisation · journal d'événements · collecte centralisée · règle de détection · horodatage — метка времени · conservation des journaux · corrélation.`,
+
+30: `Этот модуль собирает всё главное из твоего CV (Anglet / Île-de-France) и файла Préparation_Entretien, чтобы ты мог репетировать ответы о себе и стажировке ENVEA прямо здесь, не переключаясь между текстовыми файлами.
+
+## Твой путь и вопросы RH
+- Правило ответа: **ответ → одно доказательство → стоп (30–40 секунд)**. Коротко и по делу лучше длинного монолога.
+- Хронология: **2018–2019** LDS (техподдержка FAI, Украина) → **2019–2023** высшее образование (bachelor вне IT — спокойно в одной фразе, без оправданий) → **2023** INTEK (Python backend, команда 10 чел., en partie à distance) → **2024–2025** переезд во Францию, интенсивный французский, работа для жизни → **2026** обучение AIS (GRETA-CFA + OpenClassrooms) и стажировка ENVEA (12 недель).
+- Дипломы RNCP 6 (bac+3): сертификация OpenClassrooms получена в **июне 2026**; Titre professionnel AIS — защита 19 ноября, **получен в декабре 2026**.
+- Почему ENVEA не взяла: бюджет, не было открытой ставки; наставник доволен, есть attestation, предложил связаться в начале 2027.
+- Зарплата и переезд: вилка **31–38 k€ brut annuel**, доступен сразу, в Париже есть point de chute, права (Permis B) пока в процессе.
+
+## Главная история: стажировка ENVEA
+- Контекст **NIS2**: клиенты ENVEA проверяют безопасность поставщиков, а промышленные ПК Windows 11 IoT работали под админом. Перевод в **compte utilisateur standard** + UAC → **5 из 5 приложений** работают без повышения прав.
+- Расследование: гипотезу о недостающей привилегии Windows опроверг тестом. **2 реальные причины**: manifest консоли требовал администратора, а библиотека открывала Service Control Manager со всеми правами → исправлено с разработчиком, приёмка **20 из 20** (138 бинарников).
+- Автоматизация и результат: ACL NTFS — **616 → 0** изменяемых исполняемых файлов; **19 идемпотентных скриптов PowerShell** (~9 500 строк, режим симуляции, отчёт соответствия, тесты); эталонный образ (sysprep, Clonezilla) — **17 минут** на клонированный ПК; обновлено 3 ПК, написано **3 гайда** (client, interne, technicien).
+- Ошибка для вопроса «расскажите об ошибке»: у ⟦Get-NetFirewallRule⟧ свойство ⟦Enabled⟧ — это перечисление (⟦True=1⟧, ⟦False=2⟧), а не bool → скрипт писал «déjà actif», пока реальная перезагрузка не показала закрытый порт 3389. Починил в 5 местах, теперь всегда тестирую оба состояния.
+- AWS и сервер: инвентаризация 17 регионов, 90 дней CloudWatch по 7 EC2, алерты ~3,7 $/мес; **вне задания нашёл 5 из 7 EC2 без валидного бэкапа** и сразу доложил. Плюс стенд миграции Windows Server 2022 + Oracle 19c.
+
+## Прошлый опыт и учебные проекты
+- **INTEK (2023)**: backend Python, команда 10 чел., Agile, рефакторинг, API REST, SQL, Git, code review. Главная польза для админа — автоматизация и умение читать код (помогло в ENVEA).
+- **LDS (2018–2019)**: поддержка пользователей у провайдера (диагностика аппаратных, программных и сетевых сбоев, настройка оборудования доступа, обслуживание ПК). На просьбу о примере — переводи на пошаговый метод диагностики OSI.
+- **Учебные проекты** (всегда начинай с «En projet de formation…»): 1) аудит AD (Windows Server 2022, ANSSI, BloodHound, nmap) — **9 несоответствий, 4 критических**; 2) VPN IPsec (X.509) между двумя сайтами на **Stormshield SNS** + RODC + GPO + VPN SSL с 2FA; 3) отказоустойчивый **AWS** (Django/PostgreSQL: VPC, Auto Scaling, ALB, RDS Multi-AZ, ElastiCache).
+
+## Новые строки CV: M365 и виртуализация
+- **Граница правды**: никогда не выдавай лабораторию за продакшн — это проверяется одним вопросом. Уверенная теория + честное «не вёл крупный прод, но знаю архитектуру и быстро выйду на самостоятельность» работает отлично.
+- **Microsoft 365 / Entra ID (F-09)**: знаешь аккаунты, лицензии, boîte aux lettres partagée, MFA, accès conditionnel, гибрид через Entra Connect (PHS), основы Intune; опираешься на опыт с Active Directory.
+- **VMware / Hyper-V (F-10)**: практиковал виртуализацию в обучении/лабе (VM, сети, снимки, Veeam), знаешь продакшн-архитектуру ESXi / vCenter / datastore / vSwitch / vMotion / HA / DRS и Hyper-V (vSwitch, VHDX, Checkpoints, Live Migration).
+
+! Ловушка: не извиняйся за акцент и не говори «je maîtrise en production» про учебные темы. Спокойный темп, факты из ENVEA и честные границы — твой главный козырь.
+
+FR: parcours · reconversion · titre professionnel · attestation · moindre privilège · recette · cahier des charges · montée en compétences · prétentions salariales.`
 });

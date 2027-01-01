@@ -1,9 +1,8 @@
 /* Тренажёр AIS — интерфейс, сессии, хранение и синхронизация. Логика интервалов — в core.js. */
 {
 const C = globalThis.CORE;
-const { MIN, DAY, MODS, PARTS, NO, NEWMODS, TYPES, esc, fmt, md, shuffle, dayKey, addDays, fmtIv, GEN, parseCard, accepted, kpHit, DEFAULTS, sched } = C;
+const { MIN, DAY, MODS, PARTS, JOB_MODS, NO, NEWMODS, TYPES, esc, fmt, md, shuffle, dayKey, addDays, fmtIv, GEN, parseCard, accepted, kpHit, parseTheory, assignBlocks, DEFAULTS, sched } = C;
 const KEY = 'ais-trainer-v1';
-const DOC = 'https://claude.ai/artifact/8cdd9KwH9XWAGc5Vvnjejf';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LV = { J: 0, C: 1, E: 2 };
 const ALL = C.ORDER.slice(); // все модули в порядке курса
@@ -17,12 +16,15 @@ for (const pack of (globalThis.TQ || [])) for (const raw of pack[1]) {
   try { const c = parseCard(pack[0], raw); if (!BY[c.id]) { c.n = CARDS.length; CARDS.push(c); BY[c.id] = c; } }
   catch (e) { console.warn('Ошибка в карточке', pack[0], raw, e); }
 }
+const PT = assignBlocks(CARDS, TH); // разобранные мини-блоки теории + привязка каждой карточки c.blk
+const modBlocks = m => (PT[m] && PT[m].blocks) || [];
 
 // ---------- состояние ----------
 const fresh = () => ({ v: 1, cards: {}, days: {}, ms: {}, th: {}, set: JSON.parse(JSON.stringify(DEFAULTS)), su: 0, ra: 0 });
-// Настройки из старой версии (20 модулей) получают новые модули 21–29 включёнными.
+// Настройки из старых версий получают новые модули включёнными.
 function migrateSet(set) {
-  if ((set.mv || 1) < 2) { set.mods = (set.mods || []).concat(NEWMODS.filter(m => !(set.mods || []).includes(m))); set.mv = 2; }
+  if ((set.mv || 1) < 2) { set.mods = (set.mods || []).concat(NEWMODS.filter(m => m <= 29 && !(set.mods || []).includes(m))); set.mv = 2; }
+  if ((set.mv || 1) < 3) { set.mods = set.mods || []; if (!set.mods.includes(30)) set.mods.push(30); set.mv = 3; }
   return set;
 }
 const setFrom = x => migrateSet(Object.assign(JSON.parse(JSON.stringify(DEFAULTS)), { mv: 1 }, x || {}));
@@ -45,7 +47,55 @@ const stOf = id => S.cards[id];
 const isNewSt = st => !st || st.s === 0;
 
 let SES = null, TIMER = 0;
-const UI = { len: S.set.sessMin, mode: 'srs' };
+const UI = { len: S.set.sessMin, mode: 'lesson', thFilter: 'all' };
+
+// порядок активных модулей (если выбран пресет работы — сохраняем приоритетный порядок JOB_MODS)
+function isJobPreset(mods) {
+  return mods && mods.length === JOB_MODS.length && JOB_MODS.every(m => mods.includes(m));
+}
+function activeOrder() {
+  return isJobPreset(S.set.mods) ? JOB_MODS.slice() : ALL.filter(m => S.set.mods.includes(m));
+}
+function blockCards(m, blkIdx, onlyPending) {
+  const t = today();
+  const all = CARDS.filter(c => c.m === m && c.blk === blkIdx && S.set.lvls.includes(c.lvl) && !(stOf(c.id) && stOf(c.id).sus))
+    .sort((a, b) => LV[a.lvl] - LV[b.lvl] || a.n - b.n);
+  if (!onlyPending) return all;
+  const pend = all.filter(c => { const st = stOf(c.id); return isNewSt(st) || st.s !== 2 || dayKey(st.due) <= t; });
+  return pend.length ? pend : all;
+}
+function blockDoneCount(m, blkIdx) {
+  let tot = 0, st = 0;
+  for (const c of CARDS) if (c.m === m && c.blk === blkIdx && S.set.lvls.includes(c.lvl)) { tot++; if (!isNewSt(stOf(c.id))) st++; }
+  return { tot, st };
+}
+function nextLessonTarget() {
+  const ord = activeOrder();
+  if (!ord.length) return null;
+  for (const m of ord) {
+    const bs = modBlocks(m);
+    for (let i = 0; i < bs.length; i++) {
+      const cs = CARDS.filter(c => c.m === m && c.blk === i && S.set.lvls.includes(c.lvl) && !(stOf(c.id) && stOf(c.id).sus));
+      if (cs.some(c => isNewSt(stOf(c.id)))) return { m, blk: i };
+    }
+  }
+  const t = today();
+  for (const m of ord) {
+    const bs = modBlocks(m);
+    for (let i = 0; i < bs.length; i++) {
+      const cs = CARDS.filter(c => c.m === m && c.blk === i && S.set.lvls.includes(c.lvl) && !(stOf(c.id) && stOf(c.id).sus));
+      if (cs.some(c => { const st = stOf(c.id); return st && (st.s !== 2 || dayKey(st.due) <= t); })) return { m, blk: i };
+    }
+  }
+  return { m: ord[0], blk: 0 };
+}
+function nextBlockAfter(m, blkIdx) {
+  const bs = modBlocks(m);
+  if (blkIdx + 1 < bs.length) return { m, blk: blkIdx + 1 };
+  const ord = activeOrder(), pos = ord.indexOf(m);
+  if (pos >= 0 && pos + 1 < ord.length) return { m: ord[pos + 1], blk: 0 };
+  return null;
+}
 
 // ---------- навигация ----------
 const VIEWS = ['train', 'theory', 'progress', 'cards', 'prefs', 'howto'];
@@ -102,7 +152,8 @@ const colBars = (arr, labels) => { const mx = Math.max(1, ...arr); return arr.ma
 
 // ---------- главная ----------
 const MODE_NOTE = {
-  srs: 'Повторения на сегодня + новые карточки. Ошибки возвращаются в этой же сессии.',
+  lesson: 'Пошаговое обучение: короткий блок теории (1–2 мин) → сразу карточки ровно по нему → следующий блок. Теория встроена в каждую карточку, а ответы идут в общий прогресс.',
+  srs: 'Интервальное повторение (SM-2): возвращает изученное в нужный день + добавляет новые карточки. Ошибки возвращаются в этой же сессии.',
   subnet: 'Бесконечные задачи на подсети, маски и IPv6. Каждая задача — с новыми числами.',
   oral: 'Открытые вопросы собеседования: пишешь ответ, тренажёр сверяет его с ключевыми пунктами.',
   weak: '40 карточек, на которых ты ошибался чаще всего.'
@@ -122,18 +173,24 @@ function showHome() {
   const all = scan({ mods: ALL, lvls: S.set.lvls });
   $('#parts').innerHTML = PARTS.map((p, i) => '<button class="ghost" data-part="' + i + '">' + esc(p[0]) + ' (' + NO[p[1][0]] + '–' + NO[p[1][p[1].length - 1]] + ')</button>').join('');
   $('#modchips').innerHTML = ALL.map(m => { const b = all.byMod[m] || { due: 0, fresh: 0, total: 0 }; return '<button class="chip' + (S.set.mods.includes(m) ? ' on' : '') + '" data-m="' + m + '">' + esc(mname(m)) + '<small>' + (b.total ? b.due + '/' + b.fresh : '—') + '</small></button>'; }).join('');
-  $('#mods-sum').textContent = 'Модули: ' + (S.set.mods.length === ALL.length ? 'все ' + ALL.length : S.set.mods.length ? S.set.mods.map(m => NO[m]).sort((a, b) => a - b).join(', ') : 'не выбраны') + ' · на чипе «к повторению / новых»';
-  // текущий модуль — тот, из которого придёт следующая новая карточка
-  const nx = nextNewCard();
-  $('#cur').hidden = !nx;
-  if (nx) {
-    let st = 0, tot = 0; for (const c of CARDS) if (c.m === nx.m && inScope(c)) { tot++; if (!isNewSt(stOf(c.id))) st++; }
-    $('#cur-name').textContent = mname(nx.m);
-    $('#cur-note').textContent = 'Начато ' + st + ' из ' + tot + ' карточек.' + (TH[nx.m] && !S.th[nx.m] ? ' Перед первой карточкой откроется короткая теория.' : '');
-    $('#cur-th').dataset.th = nx.m; $('#cur-th').hidden = !TH[nx.m];
+  const modLabel = isJobPreset(S.set.mods) ? '⚡ Приоритет для работы (' + JOB_MODS.length + ' модулей)' : S.set.mods.length === ALL.length ? 'все ' + ALL.length : S.set.mods.length ? S.set.mods.map(m => NO[m]).sort((a, b) => a - b).join(', ') : 'не выбраны';
+  $('#mods-sum').textContent = 'Модули: ' + modLabel + ' · на чипе «к повторению / новых»';
+  // следующий шаг по плану (конкретный модуль и мини-блок)
+  const tgt = nextLessonTarget();
+  $('#cur').hidden = !tgt;
+  if (tgt) {
+    const bs = modBlocks(tgt.m), blk = bs[tgt.blk];
+    let st = 0, tot = 0; for (const c of CARDS) if (c.m === tgt.m && inScope(c)) { tot++; if (!isNewSt(stOf(c.id))) st++; }
+    const bd = blockDoneCount(tgt.m, tgt.blk);
+    $('#cur-name').textContent = mname(tgt.m);
+    $('#cur-block').textContent = blk ? 'Блок ' + (tgt.blk + 1) + ' из ' + bs.length + ': «' + blk.title + '» (' + plural(bd.tot, 'карточка', 'карточки', 'карточек') + ')' : '';
+    const pct = tot ? Math.round(st / tot * 100) : 0;
+    $('#cur-prog i').style.width = pct + '%';
+    $('#cur-note').textContent = 'В модуле начато ' + st + ' из ' + tot + ' карточек (' + pct + '%). Сначала откроется теория блока, сразу за ней — его карточки.';
+    $('#cur-th').dataset.th = tgt.m; $('#cur-th').hidden = !TH[tgt.m];
   }
   const len = UI.len ? ' · ' + lenLabel(UI.len) : '';
-  $('#go').textContent = { srs: 'Начать сессию', subnet: 'Решать подсети', oral: 'Пробное собеседование', weak: 'Разобрать слабые места' }[UI.mode] + len;
+  $('#go').textContent = { lesson: 'Начать урок (теория → карточки)', srs: 'Повторение (SM-2)', subnet: 'Решать подсети', oral: 'Пробное собеседование', weak: 'Разобрать слабые места' }[UI.mode] + len;
   $('#go').disabled = !CARDS.length;
   const fc = forecast(14), t = today();
   $('#fc').innerHTML = colBars(fc, fc.map((_, i) => addDays(t, i)));
@@ -144,17 +201,36 @@ function showHome() {
 }
 
 // ---------- сессия ----------
-function startSession(mode, lenMin) {
+function startSession(mode, lenMin, lessonTarget) {
   const now = Date.now();
-  SES = { mode, t0: now, lim: lenMin ? lenMin * MIN : 0, n: 0, good: 0, ms: 0, mods: {}, wrong: [], newN: 0, last: null, sinceNew: 0, extraNew: 0, q: [], retry: {}, rnd: {}, timeUp: false, waiting: false, ended: false };
+  SES = { mode, t0: now, lim: lenMin ? lenMin * MIN : 0, n: 0, good: 0, ms: 0, mods: {}, wrong: [], newN: 0, last: null, sinceNew: 0, extraNew: 0, q: [], retry: {}, rnd: {}, timeUp: false, waiting: false, ended: false, lesson: null };
+  if (mode === 'lesson') {
+    const tgt = lessonTarget || nextLessonTarget();
+    if (!tgt) { SES = null; toast('Выбери хотя бы один модуль'); return; }
+    $('#s-time').classList.remove('up');
+    panel('study'); clearInterval(TIMER); TIMER = setInterval(tick, 1000); tick();
+    return beginLessonBlock(tgt.m, tgt.blk, !!lessonTarget);
+  }
   if (mode === 'weak' || mode === 'oral') {
     SES.q = practicePool(mode);
-    if (!SES.q.length) { SES = null; toast(mode === 'weak' ? 'Слабых мест пока нет — сначала пройди интервальные сессии' : 'В выбранных модулях нет вопросов собеседования'); return; }
+    if (!SES.q.length) { SES = null; toast(mode === 'weak' ? 'Слабых мест пока нет — сначала пройди уроки или повторения' : 'В выбранных модулях нет вопросов собеседования'); return; }
   }
   if (mode === 'subnet' && !CARDS.some(c => c.t === 'g')) { SES = null; toast('Задачи-генераторы не загрузились'); return; }
   $('#s-time').classList.remove('up');
   panel('study'); clearInterval(TIMER); TIMER = setInterval(tick, 1000); tick();
   next();
+}
+function beginLessonBlock(m, blkIdx, includeAll) {
+  const bs = modBlocks(m);
+  const idx = bs.length ? Math.max(0, Math.min(blkIdx, bs.length - 1)) : 0;
+  const cs = blockCards(m, idx, !includeAll);
+  SES.lesson = { m, blk: idx, total: cs.length, done: 0, ok: 0, includeAll: !!includeAll };
+  SES.q = cs.map(c => c.id);
+  SES.retry = {};
+  SES.last = null;
+  SES.cur = null;
+  $('#blk-done').hidden = true;
+  openBlockTheory(m, idx);
 }
 function practicePool(mode) {
   let pool = CARDS.filter(c => inScope(c) && !(stOf(c.id) && stOf(c.id).sus));
@@ -234,7 +310,7 @@ function pickPractice() {
 }
 function next() {
   if (!SES) return;
-  SES.waiting = false; $('#wait').hidden = true; $('#theory').hidden = true; $('#card').hidden = false;
+  SES.waiting = false; $('#wait').hidden = true; $('#theory').hidden = true; $('#blk-done').hidden = true; $('#card').hidden = false;
   if (SES.timeUp) return finish(false);
   let c = null;
   if (SES.mode === 'srs') {
@@ -242,13 +318,43 @@ function next() {
     if (!p) return finish(true);
     if (p.wait) return showWait(p);
     c = p.card;
-    // первая новая карточка модуля: сначала короткая теория
-    if (isNewSt(stOf(c.id)) && TH[c.m] && !S.th[c.m]) return openTheory(c.m, c);
+    // первая новая карточка модуля: сначала теория конкретного мини-блока (или модуля)
+    if (isNewSt(stOf(c.id)) && TH[c.m] && !S.th[c.m] && !S.th[c.m + ':' + c.blk]) return openBlockTheory(c.m, c.blk, c);
+  } else if (SES.mode === 'lesson') {
+    c = pickPractice();
+    if (!c) return showBlockDone();
   } else {
     c = pickPractice();
     if (!c) return finish(true);
   }
   show(c);
+}
+function showBlockDone() {
+  const L = SES.lesson;
+  if (!L) return finish(true);
+  S.th[L.m + ':' + L.blk] = Date.now();
+  const bs = modBlocks(L.m), blk = bs[L.blk];
+  if (L.blk + 1 >= bs.length) S.th[L.m] = Date.now();
+  save(); markDirty();
+  $('#card').hidden = true; $('#theory').hidden = true; $('#wait').hidden = true; $('#blk-done').hidden = false;
+  $('#bd-mod').textContent = 'Модуль ' + mname(L.m) + ' · Блок ' + (L.blk + 1) + ' из ' + Math.max(1, bs.length);
+  $('#bd-title').textContent = '✓ Блок «' + (blk ? blk.title : MODS[L.m]) + '» пройден!';
+  const pct = L.done ? Math.round(L.ok / L.done * 100) : 100;
+  $('#bd-note').textContent = L.total ? 'Решено карточек: ' + L.done + ', верно с первой попытки: ' + pct + '%. Все ответы сохранены в интервальное повторение (SM-2).' : 'Теория блока прочитана.';
+  const nxt = nextBlockAfter(L.m, L.blk);
+  const bNext = $('#bd-next');
+  if (nxt) {
+    const nbs = modBlocks(nxt.m), nblk = nbs[nxt.blk];
+    bNext.hidden = false;
+    bNext.textContent = nxt.m === L.m
+      ? 'Следующий блок: ' + (nxt.blk + 1) + '. ' + (nblk ? nblk.title : '') + ' →'
+      : 'Следующий модуль: ' + mname(nxt.m) + ' →';
+    bNext.dataset.nm = nxt.m; bNext.dataset.nb = nxt.blk;
+  } else {
+    bNext.hidden = true;
+  }
+  $('#bd-retry').hidden = !L.total;
+  sbar();
 }
 function showWait(p) {
   SES.waiting = true; SES.waitUntil = Date.now() + p.wait; SES.waitCard = p.card;
@@ -265,15 +371,21 @@ function sbar() {
   let lrn = 0;
   if (SES.mode === 'srs') for (const c of CARDS) { const st = stOf(c.id); if (st && !st.sus && (st.s === 1 || st.s === 3) && inScope(c)) lrn++; }
   $('#s-cnt').innerHTML = '<b>' + SES.n + '</b> ' + plural(SES.n, 'ответ', 'ответа', 'ответов').replace(/^\d+ /, '') + (SES.n ? ' · <b>' + Math.round(SES.good / SES.n * 100) + '%</b> верно' : '');
-  $('#s-left').innerHTML = SES.mode === 'srs' ? 'в изучении <b>' + lrn + '</b>' : SES.mode === 'subnet' ? 'режим «Подсети»' : 'в очереди <b>' + SES.q.length + '</b>';
+  if (SES.mode === 'lesson' && SES.lesson) {
+    const L = SES.lesson, bs = modBlocks(L.m), blk = bs[L.blk];
+    $('#s-left').innerHTML = 'блок <b>' + (L.blk + 1) + '/' + Math.max(1, bs.length) + '</b>' + (blk ? ' · ' + esc(blk.title) : '') + ' · осталось <b>' + (SES.q.length + (SES.cur && !SES.graded && $('#theory').hidden && $('#blk-done').hidden ? 1 : 0)) + '</b>';
+  } else {
+    $('#s-left').innerHTML = SES.mode === 'srs' ? 'в изучении <b>' + lrn + '</b>' : SES.mode === 'subnet' ? 'режим «Подсети»' : 'в очереди <b>' + SES.q.length + '</b>';
+  }
 }
 
 // ---------- показ карточки ----------
 function show(c) {
   Object.assign(SES, { cur: c, inst: null, done: false, graded: false, res: false, shownAt: Date.now(), opts: null, seq: [], sel: new Set(), your: '' });
   sbar();
-  const st = stOf(c.id);
+  const st = stOf(c.id), bs = modBlocks(c.m), blk = bs[c.blk];
   $('#c-mod').textContent = 'Модуль ' + mname(c.m);
+  $('#c-blk').hidden = !blk; if (blk) $('#c-blk').textContent = blk.title;
   $('#c-type').textContent = TYPES[c.t] + (isNewSt(st) ? ' · новая' : '');
   $('#c-lvl').textContent = { J: 'junior', C: 'confirmé', E: 'expert' }[c.lvl] || c.lvl;
   $('#c-th').hidden = !TH[c.m]; $('#c-th').dataset.th = c.m;
@@ -281,6 +393,15 @@ function show(c) {
   if (c.t === 'g') { const inst = GEN[c.gen](); SES.inst = inst; data = inst; q = inst.q; kind = inst.c !== undefined ? 'm' : 'i'; }
   SES.kind = kind; SES.data = data;
   $('#q').innerHTML = fmt(q);
+  // Встроенная теория мини-блока прямо в карточке (подсказка до ответа, по умолчанию свёрнута)
+  const hint = $('#c-hint');
+  if (blk) {
+    hint.hidden = false; hint.open = false;
+    $('#c-hint-sum').textContent = '📖 Подсмотреть теорию блока: «' + blk.title + '»';
+    $('#c-hint-body').innerHTML = blockHTML(c.m, c.blk, false);
+  } else {
+    hint.hidden = true;
+  }
   $('#fb').hidden = true; $('#grades').hidden = true; $('#grades').innerHTML = '';
   const A = $('#ans');
   if (kind === 'm') {
@@ -313,10 +434,15 @@ function drawOrder() {
 function done(ok, html, cls) {
   SES.done = true; SES.res = ok;
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-  const c = SES.cur, ex = SES.inst ? SES.inst.ex : c.ex;
+  $('#c-hint').hidden = true;
+  const c = SES.cur, ex = SES.inst ? SES.inst.ex : c.ex, bs = modBlocks(c.m), blk = bs[c.blk];
+  const autoOpen = !ok && cls !== 'oral';
+  const blkBox = blk ? '<details class="inline-th fb-th"' + (autoOpen ? ' open' : '') + '><summary>' +
+    (autoOpen ? '📖 Теория по этому вопросу: «' + esc(blk.title) + '»' : '📖 Повторить теорию блока: «' + esc(blk.title) + '»') +
+    '</summary><div class="theory">' + blockHTML(c.m, c.blk, true) + '</div></details>' : '';
   const F = $('#fb'); F.hidden = false; F.className = 'fb ' + (cls || (ok ? 'ok' : 'bad'));
   F.innerHTML = (cls === 'oral' ? '' : '<p class="verdict">' + (ok ? 'Верно' : 'Неверно') + '</p>') + (html || '') + (ex ? '<p>' + fmt(ex) + '</p>' : '') +
-    (TH[c.m] ? '<p class="src"><button class="link" data-th="' + c.m + '">Теория модуля «' + esc(MODS[c.m]) + '»</button></p>' : '');
+    blkBox + (TH[c.m] ? '<p class="src"><button class="link" data-th="' + c.m + '">Весь конспект модуля «' + esc(MODS[c.m]) + '»</button></p>' : '');
   if (cls === 'oral') return;
   showGrades(ok ? 3 : 1, ok);
 }
@@ -332,33 +458,94 @@ function showGrades(rec, ok) {
 }
 
 // ---------- теория ----------
-const thHTML = m => md(TH[m]) + (m <= 20 ? '<p class="small mute">Лабы и ссылки по теме — в <a href="' + DOC + '" target="_blank" rel="noopener">Roadmap</a>, раздел «' + esc(MODS[m]) + '».</p>' : '');
-function openTheory(m, card) {
-  // card — новая карточка, перед которой теория открылась сама; без card — теорию открыли кнопкой посреди карточки
-  SES.th = { m, card: card || null };
-  $('#card').hidden = true; $('#wait').hidden = true; $('#theory').hidden = false;
+const thHTML = m => md(TH[m]);
+function blockHTML(m, blkIdx, withMeta) {
+  const pt = PT[m]; if (!pt) return '';
+  const blk = pt.blocks[blkIdx];
+  if (!blk) return thHTML(m);
+  let h = (blkIdx === 0 && pt.intro ? md(pt.intro) : '') + md(blk.raw);
+  if (withMeta) {
+    if (pt.trap) h += md(pt.trap);
+    if (pt.fr) h += md(pt.fr);
+  }
+  return h;
+}
+function openBlockTheory(m, blkIdx, card) {
+  const bs = modBlocks(m), blk = bs[blkIdx];
+  if (!blk) return openTheory(m, card);
+  SES.th = { m, blk: blkIdx, card: card || null, full: false };
+  $('#card').hidden = true; $('#wait').hidden = true; $('#blk-done').hidden = true; $('#theory').hidden = false;
   $('#t-mod').textContent = 'Модуль ' + mname(m);
-  $('#t-kind').textContent = card ? 'Новый модуль: сначала теория' : 'Теория';
+  $('#t-kind').textContent = 'Блок ' + (blkIdx + 1) + ' из ' + bs.length + ' · сначала теория';
+  $('#t-title').textContent = blk.title;
+  // Кликабельная полоска шагов по блокам модуля (в режиме урока)
+  const stepsEl = $('#t-steps');
+  if (SES.mode === 'lesson' && bs.length > 1) {
+    stepsEl.hidden = false;
+    stepsEl.innerHTML = bs.map((b, i) => {
+      const done = !!S.th[m + ':' + i];
+      return '<button class="bstep' + (i === blkIdx ? ' on' : '') + (done ? ' done' : '') + '" data-jump-blk="' + m + ':' + i + '">' + (done ? '✓ ' : (i + 1) + '. ') + esc(b.title) + '</button>';
+    }).join('');
+  } else {
+    stepsEl.hidden = true;
+  }
+  $('#t-body').innerHTML = blockHTML(m, blkIdx, true);
+  const cnt = SES.mode === 'lesson' ? SES.q.length : 0;
+  $('#t-go').textContent = SES.mode === 'lesson'
+    ? (cnt ? 'Закрепить этот блок (' + plural(cnt, 'карточка', 'карточки', 'карточек') + ') →' : 'К следующему блоку →')
+    : 'Понятно, к карточкам →';
+  $('#t-full').hidden = false;
+  sbar();
+  try { window.scrollTo(0, 0); } catch (e) { /* нет прокрутки */ }
+}
+function openTheory(m, card) {
+  // card — новая карточка, перед которой теория открылась сама; без card — весь конспект модуля открыли кнопкой
+  SES.th = { m, blk: null, card: card || null, full: true };
+  $('#card').hidden = true; $('#wait').hidden = true; $('#blk-done').hidden = true; $('#theory').hidden = false;
+  $('#t-mod').textContent = 'Модуль ' + mname(m);
+  $('#t-kind').textContent = card ? 'Новый модуль: сначала теория' : 'Весь конспект модуля';
   $('#t-title').textContent = MODS[m];
+  $('#t-steps').hidden = true;
   $('#t-body').innerHTML = thHTML(m);
-  $('#t-go').textContent = card ? 'Понятно, к карточкам' : 'Вернуться к карточке';
+  $('#t-go').textContent = (card || (SES.mode === 'lesson' && !SES.cur)) ? 'Понятно, к карточкам' : 'Вернуться к карточке';
+  $('#t-full').hidden = true;
   sbar();
   try { window.scrollTo(0, 0); } catch (e) { /* нет прокрутки */ }
 }
 function closeTheory() {
   if (!SES || !SES.th) return;
   const t = SES.th; SES.th = null;
-  if (!S.th[t.m]) { S.th[t.m] = Date.now(); save(); markDirty(); }
+  if (t.blk != null) { S.th[t.m + ':' + t.blk] = Date.now(); }
+  if (t.full && !S.th[t.m]) { S.th[t.m] = Date.now(); }
+  save(); markDirty();
   $('#theory').hidden = true; $('#card').hidden = false;
-  if (t.card) show(t.card);
+  if (t.card) { show(t.card); return; }
+  if (SES.mode === 'lesson' && (!t.full || !SES.cur)) { next(); return; }
 }
 const OPEN_TH = new Set();
 function renderTheoryList() {
-  $('#th-list').innerHTML = PARTS.map(p => '<h2 class="part">' + esc(p[0]) + '</h2>' + p[1].map(m => {
+  const onlyJob = UI.thFilter === 'job';
+  $('#th-filter-job').classList.toggle('on', onlyJob);
+  $('#th-filter-all').classList.toggle('on', !onlyJob);
+  const renderMod = m => {
     let st = 0, tot = 0; for (const c of CARDS) if (c.m === m) { tot++; if (!isNewSt(stOf(c.id))) st++; }
-    return '<details class="tmod" data-m="' + m + '"' + (OPEN_TH.has(m) ? ' open' : '') + '><summary><span>' + esc(mname(m)) + '</span><small>начато ' + st + ' из ' + tot + (S.th[m] ? ' · прочитано' : '') + '</small></summary>' +
-      '<div class="theory">' + (TH[m] ? thHTML(m) : '<p class="mute">Конспекта пока нет.</p>') + '</div></details>';
-  }).join('')).join('');
+    const pt = PT[m], bs = modBlocks(m);
+    const body = pt && bs.length
+      ? (pt.intro ? md(pt.intro) : '') + bs.map((b, i) => {
+          const bd = blockDoneCount(m, i);
+          const read = !!S.th[m + ':' + i];
+          return '<div class="blk-card"><div class="blk-head"><h3>' + (read ? '✓ ' : (i + 1) + '. ') + esc(b.title) + ' <small class="mute" style="font-weight:400">(' + bd.st + '/' + bd.tot + ')</small></h3>' +
+            '<button class="blk-act" data-start-blk="' + m + ':' + i + '">Учить этот блок →</button></div>' + md(b.raw) + '</div>';
+        }).join('') + (pt.trap ? md(pt.trap) : '') + (pt.fr ? md(pt.fr) : '')
+      : (TH[m] ? thHTML(m) : '<p class="mute">Конспекта пока нет.</p>');
+    return '<details class="tmod" data-m="' + m + '"' + (OPEN_TH.has(m) ? ' open' : '') + '><summary><span>' + esc(mname(m)) + '</span><span style="display:flex;align-items:center;gap:8px"><small>начато ' + st + ' из ' + tot + '</small><button class="mod-go" data-start-mod="' + m + '">Учить →</button></span></summary>' +
+      '<div class="theory">' + body + '</div></details>';
+  };
+  if (onlyJob) {
+    $('#th-list').innerHTML = '<h2 class="part">⚡ Приоритетный порядок для первой работы</h2>' + JOB_MODS.map(renderMod).join('');
+  } else {
+    $('#th-list').innerHTML = PARTS.map(p => '<h2 class="part">' + esc(p[0]) + '</h2>' + p[1].map(renderMod).join('')).join('');
+  }
 }
 function showTheoryIn(m) {
   OPEN_TH.add(m);
@@ -420,6 +607,7 @@ function oralScore() {
   const r = n ? k / n : 0, rec = r >= 0.85 ? 3 : r >= 0.5 ? 2 : 1;
   SES.res = r >= 0.5;
   $('#fb').className = 'fb ' + (r >= 0.85 ? 'ok' : r >= 0.5 ? 'mid' : 'bad');
+  const fbt = $('#fb .fb-th'); if (fbt && r < 0.5) fbt.open = true;
   if ($('#kp-score')) $('#kp-score').textContent = 'Покрыто ' + k + ' из ' + n + ' пунктов (' + Math.round(r * 100) + '%). Предлагаемая оценка: ' + ['', 'Снова', 'Трудно', 'Хорошо'][rec] + '.';
   showGrades(rec, true);
 }
@@ -434,6 +622,7 @@ function grade(g) {
   d.n++; if (ok) d.ok++; d.ms += ms; if (isNew) d.nw++;
   const m = S.ms[c.m] || (S.ms[c.m] = [0, 0]); m[0]++; if (ok) m[1]++;
   SES.n++; if (ok) SES.good++; SES.ms += ms; if (isNew) SES.newN++;
+  if (SES.mode === 'lesson' && SES.lesson) { SES.lesson.done++; if (ok) SES.lesson.ok++; }
   const sm = SES.mods[c.m] || (SES.mods[c.m] = [0, 0]); sm[0]++; if (ok) sm[1]++;
   if (!ok) {
     const d0 = SES.data;
@@ -443,8 +632,8 @@ function grade(g) {
   SES.sinceNew = isNew ? 0 : SES.sinceNew + 1;
   SES.last = c.id;
   if (SES.mode !== 'srs') {
-    if (!ok) { SES.q.splice(SES.mode === 'subnet' ? 2 : 3, 0, c.id); SES.retry[c.id] = 1; }
-    else if (SES.retry[c.id] === 1) { SES.q.splice(8, 0, c.id); SES.retry[c.id] = 2; }
+    if (!ok) { SES.q.splice(SES.mode === 'subnet' || SES.mode === 'lesson' ? 2 : 3, 0, c.id); SES.retry[c.id] = 1; }
+    else if (SES.retry[c.id] === 1 && SES.mode !== 'lesson') { SES.q.splice(8, 0, c.id); SES.retry[c.id] = 2; }
   }
   save(); markDirty(c.m);
   next();
@@ -666,6 +855,7 @@ $('#lens').addEventListener('click', e => { const b = e.target.closest('[data-le
 $('#modes').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (!b) return; UI.mode = b.dataset.mode; showHome(); });
 $('#modchips').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; const m = Number(b.dataset.m), s = S.set.mods; S.set.mods = s.includes(m) ? s.filter(x => x !== m) : s.concat(m); touchSet(); showHome(); });
 const setMods = list => { S.set.mods = list; touchSet(); showHome(); };
+$('#m-job').onclick = () => { setMods(JOB_MODS.slice()); toast('Включены 11 приоритетных модулей для первой работы'); };
 $('#m-all').onclick = () => setMods(ALL.slice());
 $('#m-none').onclick = () => setMods([]);
 $('#parts').addEventListener('click', e => { const b = e.target.closest('[data-part]'); if (b) setMods(PARTS[Number(b.dataset.part)][1].slice()); });
@@ -675,6 +865,48 @@ $('#w-now').onclick = () => { if (SES && SES.waitCard) { SES.waiting = false; $(
 $('#w-more').onclick = () => { if (SES) { SES.extraNew += 10; next(); } };
 $('#w-end').onclick = () => finish(false);
 $('#t-go').onclick = closeTheory;
+$('#t-full').onclick = () => { if (SES && SES.th) openTheory(SES.th.m, SES.th.card); };
+$('#t-steps').addEventListener('click', e => {
+  const b = e.target.closest('[data-jump-blk]'); if (!b || !SES || SES.mode !== 'lesson') return;
+  const [m, idx] = b.dataset.jumpBlk.split(':').map(Number);
+  beginLessonBlock(m, idx, true);
+});
+$('#bd-next').onclick = () => {
+  if (!SES || SES.mode !== 'lesson') return;
+  const b = $('#bd-next');
+  beginLessonBlock(Number(b.dataset.nm), Number(b.dataset.nb), false);
+};
+$('#bd-retry').onclick = () => {
+  if (!SES || !SES.lesson) return;
+  beginLessonBlock(SES.lesson.m, SES.lesson.blk, true);
+};
+$('#bd-end').onclick = () => finish(false);
+$('#th-filter-job').onclick = () => { UI.thFilter = 'job'; renderTheoryList(); };
+$('#th-filter-all').onclick = () => { UI.thFilter = 'all'; renderTheoryList(); };
+$('#th-start-job').onclick = () => {
+  S.set.mods = JOB_MODS.slice(); touchSet();
+  UI.mode = 'lesson'; location.hash = '#train';
+  startSession('lesson', UI.len);
+};
+$('#th-list').addEventListener('click', e => {
+  const bm = e.target.closest('[data-start-mod]');
+  if (bm) {
+    e.preventDefault(); e.stopPropagation();
+    const m = Number(bm.dataset.startMod);
+    if (!S.set.mods.includes(m)) { S.set.mods.push(m); touchSet(); }
+    UI.mode = 'lesson'; location.hash = '#train';
+    startSession('lesson', UI.len, { m, blk: 0 });
+    return;
+  }
+  const bb = e.target.closest('[data-start-blk]');
+  if (bb) {
+    e.preventDefault(); e.stopPropagation();
+    const [m, idx] = bb.dataset.startBlk.split(':').map(Number);
+    if (!S.set.mods.includes(m)) { S.set.mods.push(m); touchSet(); }
+    UI.mode = 'lesson'; location.hash = '#train';
+    startSession('lesson', UI.len, { m, blk: idx });
+  }
+});
 $('#th-list').addEventListener('toggle', e => { const d = e.target; if (!d.matches || !d.matches('details[data-m]')) return; const m = Number(d.dataset.m); if (d.open) { OPEN_TH.add(m); if (!S.th[m] && TH[m]) { S.th[m] = Date.now(); save(); markDirty(); } } else OPEN_TH.delete(m); }, true);
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-th]'); if (!b) return;
@@ -699,6 +931,7 @@ $('#fb').addEventListener('change', e => { if (e.target.matches('#kp input')) or
 document.addEventListener('keydown', e => {
   if (!SES || SES.ended || $('#study').hidden || SES.waiting || e.altKey) return;
   if (!$('#theory').hidden) { if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); closeTheory(); } return; }
+  if (!$('#blk-done').hidden) { if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !$('#bd-next').hidden) { e.preventDefault(); $('#bd-next').click(); } return; }
   const tag = e.target.tagName, inField = tag === 'INPUT' || tag === 'TEXTAREA';
   if (SES.done) {
     if (inField && e.target.type === 'checkbox') { if (e.key === ' ') return; }

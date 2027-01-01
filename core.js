@@ -9,14 +9,17 @@ const MODS = ['', 'Основы сетей', 'IPv4, подсети, IPv6', 'TCP/
   'Виртуализация и облако', 'HA, бэкапы, супервизия', 'Основы ИБ и криптография', 'Атаки', 'Харденинг',
   'SOC и инциденты', 'Уязвимости и pentest', 'GRC и право', 'Автоматизация', 'Траблшутинг', 'Собеседование (FR)',
   'PKI и TLS', 'Microsoft 365 и Entra ID', 'Почта и антифишинг', 'Защита Active Directory', 'Веб-безопасность',
-  'Контейнеры и DevSecOps', 'Промышленные сети (OT)', 'Эксплуатация и ITIL', 'Журналы и детектирование'];
+  'Контейнеры и DevSecOps', 'Промышленные сети (OT)', 'Эксплуатация и ITIL', 'Журналы и детектирование',
+  'Твоё CV и ответы RH (FR)'];
 // Номер модуля в данных (m) не меняется: от него зависят id карточек и прогресс.
 // Порядок изучения и номера на экране задаёт PARTS: новые модули встают в свою часть курса.
 const PARTS = [['Сети', [1, 2, 3, 4, 5, 6, 7]], ['Системы и инфраструктура', [8, 9, 10, 11, 28, 18]],
-  ['Безопасность', [12, 21, 13, 24, 14, 22, 23, 25, 26, 27, 29, 15, 16, 17]], ['Практика и собеседование', [19, 20]]];
+  ['Безопасность', [12, 21, 13, 24, 14, 22, 23, 25, 26, 27, 29, 15, 16, 17]], ['Практика и собеседование', [30, 19, 20]]];
+// Приоритетный маршрут к первой работе (Technicien N2 / Admin Sys Junior во Франции)
+const JOB_MODS = [30, 1, 2, 3, 4, 8, 10, 22, 28, 19, 20];
 const ORDER = PARTS.reduce((a, p) => a.concat(p[1]), []);
 const NO = {}; ORDER.forEach((m, i) => { NO[m] = i + 1; });
-const NEWMODS = [21, 22, 23, 24, 25, 26, 27, 28, 29];
+const NEWMODS = [21, 22, 23, 24, 25, 26, 27, 28, 29, 30];
 const TYPES = { m: 'Выбор ответа', x: 'Несколько ответов', i: 'Впиши ответ', o: 'Расставь по порядку',
   q: 'Вопрос собеседования', g: 'Задача-генератор' };
 
@@ -201,10 +204,95 @@ const parseCard = (m, a) => {
 const accepted = (list, v) => { const n = norm(v), l = loose(v); return list.some(x => norm(x) === n || loose(x) === l); };
 const kpHit = (kp, text) => { const n = norm(text); return !!n && kp.k.some(k => n.includes(k)); };
 
+// ---------- мини-блоки теории и привязка карточек к блокам ----------
+const GEN_BLK = { mask: 0, prefix: 0, wild: 0, bin: 0, dec: 0, net: 1, bc: 1, first: 1, last: 1, hosts: 1, same: 1, cls: 2, type: 2, need: 3, count: 3, v6: 4, v6t: 4 };
+const STOP_W = new Set(['что','как','для','или','при','без','под','над','про','все','это','его','она','они','так','где','кто','чем','если','нет','или','que','les','des','une','est','pas','pour','sur','avec','dans','par','qui','plus','sont','vous','votre','the','and','for','with']);
+const tokSet = s => {
+  const out = new Set();
+  const raw = norm(String(s || '').replace(/⟦([^⟧]+)⟧/g, ' $1 '));
+  for (const w of raw.split(/[^a-zа-я0-9.\/+-]+/i)) {
+    const clean = w.replace(/^[.\/+-]+|[.\/+-]+$/g, '');
+    if (clean.length < 2 || STOP_W.has(clean)) continue;
+    out.add(clean);
+    if (clean.length >= 6) out.add(clean.slice(0, 5));
+  }
+  return out;
+};
+function parseTheory(raw) {
+  const res = { intro: '', blocks: [], trap: '', fr: '' };
+  if (!raw) return res;
+  const parts = String(raw).trim().split(/\n\s*\n/);
+  let cur = null;
+  for (const p of parts) {
+    const t = p.trim();
+    if (!t) continue;
+    if (t.startsWith('! ')) { res.trap = t; continue; }
+    if (t.startsWith('FR: ')) { res.fr = t; continue; }
+    const lines = t.split('\n');
+    if (lines[0].trim().startsWith('## ')) {
+      cur = { idx: res.blocks.length, title: lines[0].trim().slice(3).trim(), raw: lines.slice(1).join('\n').trim() };
+      res.blocks.push(cur);
+    } else if (cur) {
+      cur.raw = (cur.raw ? cur.raw + '\n\n' : '') + t;
+    } else {
+      res.intro = (res.intro ? res.intro + '\n\n' : '') + t;
+    }
+  }
+  return res;
+}
+function cardText(c) {
+  const bits = [c.q];
+  if (c.t === 'm') bits.push(c.c, c.ex);
+  else if (c.t === 'x') bits.push((c.c || []).join(' '), c.ex);
+  else if (c.t === 'i') bits.push((c.a || []).join(' '), c.ex);
+  else if (c.t === 'o') bits.push((c.items || []).join(' '), c.ex);
+  else if (c.t === 'q') bits.push(c.ans);
+  return bits.filter(Boolean).join(' ');
+}
+function assignBlocks(cards, tt) {
+  const parsed = {}, byMod = {};
+  for (const c of cards) (byMod[c.m] = byMod[c.m] || []).push(c);
+  for (const mStr in byMod) {
+    const m = Number(mStr), list = byMod[m], pt = parseTheory(tt[m]);
+    parsed[m] = pt;
+    const bs = pt.blocks;
+    if (!bs.length) { for (const c of list) c.blk = 0; continue; }
+    const df = {}, bToks = bs.map(b => {
+      const ts = tokSet(b.title), bsSet = tokSet(b.raw);
+      const union = new Set([...ts, ...bsSet]);
+      for (const w of union) df[w] = (df[w] || 0) + 1;
+      return { ts, bs: bsSet };
+    });
+    const N = bs.length;
+    list.forEach((c, pos) => {
+      if (c.t === 'g' && GEN_BLK[c.gen] != null && GEN_BLK[c.gen] < N) { c.blk = GEN_BLK[c.gen]; return; }
+      const ct = tokSet(cardText(c));
+      const approx = Math.min(N - 1, Math.floor(pos * N / list.length));
+      let best = approx, bestSc = -1;
+      for (let i = 0; i < N; i++) {
+        let sc = 0;
+        for (const w of ct) {
+          const d = df[w];
+          if (!d) continue;
+          const idf = Math.log((N + 1) / d) + 0.4;
+          if (bToks[i].ts.has(w)) sc += 3.2 * idf;
+          if (bToks[i].bs.has(w)) sc += 1.0 * idf;
+        }
+        // мягкий позиционный приоритет для разрешения ничьих (карточки идут в порядке конспекта)
+        const dist = Math.abs(i - approx);
+        sc += Math.max(0, 0.45 - dist * 0.15);
+        if (sc > bestSc) { bestSc = sc; best = i; }
+      }
+      c.blk = best;
+    });
+  }
+  return parsed;
+}
+
 // ---------- формула интервалов (вариант SM-2 с шагами изучения, как в Anki) ----------
 // Состояния: 0 новая, 1 изучение, 2 повторение, 3 переучивание. Оценки: 1 Снова, 2 Трудно, 3 Хорошо, 4 Легко.
 const DEFAULTS = { newPerDay: 20, steps: [1, 10], rsteps: [10], maxIv: 365, sessMin: 30, order: 'mod', lvls: ['J', 'C', 'E'],
-  mods: ORDER.slice(), mv: 2, gens: Object.keys(GEN), theme: '' };
+  mods: ORDER.slice(), mv: 3, gens: Object.keys(GEN), theme: '' };
 const blank = now => ({ s: 0, st: 0, e: 2.5, iv: 0, due: now, r: 0, l: 0, t: 0 });
 function sched(p, g, now, set, fuzz) {
   const L = set.steps && set.steps.length ? set.steps : [1], RL = set.rsteps || [];
@@ -242,6 +330,6 @@ function sched(p, g, now, set, fuzz) {
   return c;
 }
 
-G.CORE = { MIN, HOUR, DAY, SHIFT, MODS, PARTS, ORDER, NO, NEWMODS, TYPES, esc, fmt, md, norm, loose, shuffle, hash, pad, dayKey, addDays, fmtIv,
-  ip2n, n2ip, maskOf, netOf, bcOf, v6expand, v6compress, GEN, GEN_TITLES, parseCard, parseKp, accepted, kpHit, DEFAULTS, blank, sched };
+G.CORE = { MIN, HOUR, DAY, SHIFT, MODS, PARTS, JOB_MODS, ORDER, NO, NEWMODS, TYPES, esc, fmt, md, norm, loose, shuffle, hash, pad, dayKey, addDays, fmtIv,
+  ip2n, n2ip, maskOf, netOf, bcOf, v6expand, v6compress, GEN, GEN_TITLES, parseCard, parseKp, accepted, kpHit, parseTheory, assignBlocks, DEFAULTS, blank, sched };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
