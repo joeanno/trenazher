@@ -1,12 +1,14 @@
 /* Тренажёр AIS — интерфейс, сессии, хранение и синхронизация. Логика интервалов — в core.js. */
 {
 const C = globalThis.CORE;
-const { MIN, DAY, MODS, PARTS, CV_MODS, JOB_MODS, NO, NEWMODS, TYPES, esc, fmt, md, shuffle, dayKey, addDays, fmtIv, GEN, parseCard, accepted, kpHit, parseTheory, assignBlocks, DEFAULTS, sched } = C;
+const { MIN, DAY, MODS, PARTS, CV_MODS, JOB_MODS, NO, NEWMODS, TYPES, PLAN14, esc, fmt, md, shuffle, dayKey, addDays, fmtIv, GEN, parseCard, accepted, kpHit, parseTheory, assignBlocks, DEFAULTS, sched } = C;
 const KEY = 'ais-trainer-v1';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LV = { J: 0, C: 1, E: 2 };
 const ALL = C.ORDER.slice(); // все модули в порядке курса
 const TH = globalThis.TT || {}; // конспекты модулей из data/theory*.js
+const CASES = globalThis.TC || []; // кейсы-тикеты N2 из data/cases.js
+const BLITZ = globalThis.TB || []; // блиц команд и портов из data/blitz.js
 const mname = m => NO[m] + '. ' + MODS[m];
 const lenLabel = n => n >= 60 ? n / 60 + ' ч' : n + ' мин';
 
@@ -20,7 +22,7 @@ const PT = assignBlocks(CARDS, TH); // разобранные мини-блок�
 const modBlocks = m => (PT[m] && PT[m].blocks) || [];
 
 // ---------- состояние ----------
-const fresh = () => ({ v: 1, cards: {}, days: {}, ms: {}, th: {}, set: JSON.parse(JSON.stringify(DEFAULTS)), su: 0, ra: 0 });
+const fresh = () => ({ v: 1, cards: {}, days: {}, ms: {}, th: {}, cases: {}, plan: {}, set: JSON.parse(JSON.stringify(DEFAULTS)), su: 0, ra: 0 });
 // Настройки из старых версий получают новые модули включёнными.
 function migrateSet(set) {
   if ((set.mv || 1) < 2) { set.mods = (set.mods || []).concat(NEWMODS.filter(m => m <= 29 && !(set.mods || []).includes(m))); set.mv = 2; }
@@ -32,7 +34,7 @@ const setFrom = x => migrateSet(Object.assign(JSON.parse(JSON.stringify(DEFAULTS
 function load() {
   let s = null; try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { s = null; }
   const f = fresh(); if (!s || typeof s !== 'object') return f;
-  s.cards = s.cards || {}; s.days = s.days || {}; s.ms = s.ms || {}; s.th = s.th || {}; s.set = s.set ? setFrom(s.set) : f.set; s.su = s.su || 0; s.ra = s.ra || 0;
+  s.cards = s.cards || {}; s.days = s.days || {}; s.ms = s.ms || {}; s.th = s.th || {}; s.cases = s.cases || {}; s.plan = s.plan || {}; s.set = s.set ? setFrom(s.set) : f.set; s.su = s.su || 0; s.ra = s.ra || 0;
   return s;
 }
 let S = load();
@@ -47,8 +49,65 @@ const inScope = (c, set) => { set = set || S.set; return set.mods.includes(c.m) 
 const stOf = id => S.cards[id];
 const isNewSt = st => !st || st.s === 0;
 
-let SES = null, TIMER = 0;
-const UI = { len: S.set.sessMin, mode: 'lesson', thFilter: 'all' };
+let SES = null, TIMER = 0, OTIMER = 0, OLEFT = 45;
+const UI = { len: S.set.sessMin, mode: 'lesson', thFilter: 'all', blCat: 'all', blChoice: true };
+
+// ---------- озвучка FR (Web Speech API) и таймер 45 сек ----------
+let spkBtn = null;
+function stopSpeak() {
+  try { if (globalThis.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+  if (spkBtn) { spkBtn.classList.remove('on'); spkBtn = null; }
+}
+function speakFr(text, btn) {
+  if (!globalThis.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') {
+    toast('Озвучка не поддерживается этим браузером'); return;
+  }
+  const same = spkBtn && spkBtn === btn;
+  stopSpeak();
+  if (same || !text) return;
+  try {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'fr-FR'; u.rate = 0.92;
+    const vs = speechSynthesis.getVoices ? speechSynthesis.getVoices() : [];
+    const fr = vs.find(v => /^fr[-_]?FR/i.test(v.lang)) || vs.find(v => /^fr/i.test(v.lang));
+    if (fr) u.voice = fr;
+    spkBtn = btn; btn.classList.add('on');
+    const off = () => { if (spkBtn === btn) { btn.classList.remove('on'); spkBtn = null; } };
+    u.onend = off; u.onerror = off;
+    speechSynthesis.speak(u);
+  } catch (e) { toast('Не удалось запустить озвучку'); }
+}
+const isMostlyFr = s => {
+  const lat = (String(s || '').match(/[A-Za-zÀ-ÿ]/g) || []).length;
+  const cyr = (String(s || '').match(/[А-Яа-яЁё]/g) || []).length;
+  return lat >= 20 && lat > cyr * 1.4;
+};
+function stopOralTimer() { clearInterval(OTIMER); OTIMER = 0; }
+function drawOralTimer() {
+  const box = $('#otimer'), t = $('#ot-val'), st = $('#ot-st');
+  if (!box || !t) return;
+  t.textContent = '0:' + String(Math.max(0, OLEFT)).padStart(2, '0');
+  box.classList.toggle('warn', OLEFT > 0 && OLEFT <= 15);
+  box.classList.toggle('over', OLEFT <= 0);
+  if (st) st.textContent = OLEFT <= 0 ? 'Время вышло — сверь с эталоном!' : OTIMER ? 'Говори чётко и спокойно…' : 'Тренировка устного ответа (30–45 сек)';
+}
+function toggleOralTimer() {
+  const b = $('#ot-go');
+  if (OTIMER) { stopOralTimer(); if (b) b.textContent = '▶ Продолжить'; drawOralTimer(); return; }
+  if (OLEFT <= 0) OLEFT = 45;
+  if (b) b.textContent = '⏸ Пауза';
+  drawOralTimer();
+  OTIMER = setInterval(() => {
+    OLEFT--;
+    drawOralTimer();
+    if (OLEFT <= 0) { stopOralTimer(); if (b) b.textContent = '↺ Ещё 45 сек'; }
+  }, 1000);
+}
+const STUDY_PANES = ['card', 'theory', 'blk-done', 'case-box', 'blitz-box', 'wait'];
+function showStudyPane(id) {
+  if (id !== 'card') stopOralTimer();
+  for (const x of STUDY_PANES) { const el = $('#' + x); if (el) el.hidden = x !== id; }
+}
 
 // порядок активных модулей (если выбран пресет CV или работы — сохраняем его приоритетный порядок)
 function isCvPreset(mods) {
@@ -103,13 +162,15 @@ function nextBlockAfter(m, blkIdx) {
 }
 
 // ---------- навигация ----------
-const VIEWS = ['train', 'theory', 'progress', 'cards', 'prefs', 'howto'];
+const VIEWS = ['train', 'theory', 'plan', 'progress', 'cards', 'prefs', 'howto'];
 function route() {
   const h = location.hash.slice(1), v = VIEWS.includes(h) ? h : 'train';
+  stopSpeak();
   for (const x of VIEWS) $('#v-' + x).hidden = x !== v;
   $$('nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + v));
   if (v === 'train') { if (!SES) showHome(); }
   else if (v === 'theory') renderTheoryList();
+  else if (v === 'plan') renderPlan();
   else if (v === 'progress') renderProgress();
   else if (v === 'cards') renderCards(true);
   else if (v === 'prefs') renderPrefs();
@@ -159,8 +220,10 @@ const colBars = (arr, labels) => { const mx = Math.max(1, ...arr); return arr.ma
 const MODE_NOTE = {
   lesson: 'Пошаговое обучение: короткий блок теории (1–2 мин) → сразу карточки ровно по нему → следующий блок. Теория встроена в каждую карточку, а ответы идут в общий прогресс.',
   srs: 'Интервальное повторение (SM-2): возвращает изученное в нужный день + добавляет новые карточки. Ошибки возвращаются в этой же сессии.',
+  cases: 'Интерактивный симулятор 16 реальных тикетов поддержки N2: выбираешь команду диагностики → смотришь вывод терминала → ставишь диагноз и чинишь.',
+  blitz: 'Быстрый тренажёр рефлексов (5 мин в день): 16 главных портов, команды Windows/PowerShell, Linux, Cisco IOS и Windows Event ID.',
   subnet: 'Бесконечные задачи на подсети, маски и IPv6. Каждая задача — с новыми числами.',
-  oral: 'Открытые вопросы собеседования: пишешь ответ, тренажёр сверяет его с ключевыми пунктами.',
+  oral: 'Открытые вопросы собеседования: таймер 45 сек для ответа вслух + озвучка 🔊 FR и сверка с эталоном по ключевым пунктам.',
   weak: '40 карточек, на которых ты ошибался чаще всего.'
 };
 function showHome() {
@@ -201,7 +264,7 @@ function showHome() {
     $('#cur-th').dataset.th = tgt.m; $('#cur-th').hidden = !TH[tgt.m];
   }
   const len = UI.len ? ' · ' + lenLabel(UI.len) : '';
-  $('#go').textContent = { lesson: 'Начать урок (теория → карточки)', srs: 'Повторение (SM-2)', subnet: 'Решать подсети', oral: 'Пробное собеседование', weak: 'Разобрать слабые места' }[UI.mode] + len;
+  $('#go').textContent = { lesson: 'Начать урок (теория → карточки)', srs: 'Повторение (SM-2)', cases: 'Открыть кейсы N2 (' + Object.keys(S.cases || {}).length + '/' + CASES.length + ')', blitz: 'Запустить блиц команд и портов', subnet: 'Решать подсети', oral: 'Пробное собеседование', weak: 'Разобрать слабые места' }[UI.mode] + (UI.mode === 'cases' ? '' : len);
   $('#go').disabled = !CARDS.length;
   const fc = forecast(14), t = today();
   $('#fc').innerHTML = colBars(fc, fc.map((_, i) => addDays(t, i)));
@@ -212,15 +275,29 @@ function showHome() {
 }
 
 // ---------- сессия ----------
-function startSession(mode, lenMin, lessonTarget) {
+function startSession(mode, lenMin, opt) {
   const now = Date.now();
   SES = { mode, t0: now, lim: lenMin ? lenMin * MIN : 0, n: 0, good: 0, ms: 0, mods: {}, wrong: [], newN: 0, last: null, sinceNew: 0, extraNew: 0, q: [], retry: {}, rnd: {}, timeUp: false, waiting: false, ended: false, lesson: null };
+  if (mode === 'cases') {
+    if (!CASES.length) { SES = null; toast('Кейсы не загрузились'); return; }
+    $('#s-time').classList.remove('up');
+    panel('study'); clearInterval(TIMER); TIMER = setInterval(tick, 1000); tick();
+    let idx = opt && opt.caseId ? CASES.findIndex(x => x.id === opt.caseId) : CASES.findIndex(x => !S.cases[x.id]);
+    if (idx < 0) idx = 0;
+    return openCase(idx);
+  }
+  if (mode === 'blitz') {
+    if (!BLITZ.length) { SES = null; toast('Блиц-база не загрузилась'); return; }
+    $('#s-time').classList.remove('up');
+    panel('study'); clearInterval(TIMER); TIMER = setInterval(tick, 1000); tick();
+    return startBlitz(opt && opt.cat ? opt.cat : UI.blCat);
+  }
   if (mode === 'lesson') {
-    const tgt = lessonTarget || nextLessonTarget();
+    const tgt = opt || nextLessonTarget();
     if (!tgt) { SES = null; toast('Выбери хотя бы один модуль'); return; }
     $('#s-time').classList.remove('up');
     panel('study'); clearInterval(TIMER); TIMER = setInterval(tick, 1000); tick();
-    return beginLessonBlock(tgt.m, tgt.blk, !!lessonTarget);
+    return beginLessonBlock(tgt.m, tgt.blk, !!opt);
   }
   if (mode === 'weak' || mode === 'oral') {
     SES.q = practicePool(mode);
@@ -321,7 +398,7 @@ function pickPractice() {
 }
 function next() {
   if (!SES) return;
-  SES.waiting = false; $('#wait').hidden = true; $('#theory').hidden = true; $('#blk-done').hidden = true; $('#card').hidden = false;
+  SES.waiting = false; showStudyPane('card');
   if (SES.timeUp) return finish(false);
   let c = null;
   if (SES.mode === 'srs') {
@@ -347,7 +424,7 @@ function showBlockDone() {
   const bs = modBlocks(L.m), blk = bs[L.blk];
   if (L.blk + 1 >= bs.length) S.th[L.m] = Date.now();
   save(); markDirty();
-  $('#card').hidden = true; $('#theory').hidden = true; $('#wait').hidden = true; $('#blk-done').hidden = false;
+  showStudyPane('blk-done');
   $('#bd-mod').textContent = 'Модуль ' + mname(L.m) + ' · Блок ' + (L.blk + 1) + ' из ' + Math.max(1, bs.length);
   $('#bd-title').textContent = '✓ Блок «' + (blk ? blk.title : MODS[L.m]) + '» пройден!';
   const pct = L.done ? Math.round(L.ok / L.done * 100) : 100;
@@ -369,7 +446,7 @@ function showBlockDone() {
 }
 function showWait(p) {
   SES.waiting = true; SES.waitUntil = Date.now() + p.wait; SES.waitCard = p.card;
-  $('#card').hidden = true; $('#wait').hidden = false; $('#w-left').textContent = mmss(p.wait);
+  showStudyPane('wait'); $('#w-left').textContent = mmss(p.wait);
 }
 function tick() {
   if (!SES || SES.ended) return;
@@ -379,6 +456,17 @@ function tick() {
   if (SES.waiting) { const left = SES.waitUntil - Date.now(); if (left <= 0) next(); else $('#w-left').textContent = mmss(left); }
 }
 function sbar() {
+  if (SES.mode === 'cases') {
+    const solved = Object.keys(S.cases || {}).length;
+    $('#s-cnt').innerHTML = 'Кейсов решено: <b>' + solved + '/' + CASES.length + '</b>';
+    $('#s-left').innerHTML = SES.cs ? 'тикет <b>#' + (SES.cs.idx + 1) + '</b> · шаг <b>' + Math.min(SES.cs.step + 1, CASES[SES.cs.idx].steps.length) + '/' + CASES[SES.cs.idx].steps.length + '</b>' : '';
+    return;
+  }
+  if (SES.mode === 'blitz' && SES.bl) {
+    $('#s-cnt').innerHTML = '🔥 Серия <b>' + SES.bl.streak + '</b> · <b>' + SES.bl.ok + '/' + SES.bl.n + '</b>';
+    $('#s-left').innerHTML = 'режим «Команды и порты»';
+    return;
+  }
   let lrn = 0;
   if (SES.mode === 'srs') for (const c of CARDS) { const st = stOf(c.id); if (st && !st.sus && (st.s === 1 || st.s === 3) && inScope(c)) lrn++; }
   $('#s-cnt').innerHTML = '<b>' + SES.n + '</b> ' + plural(SES.n, 'ответ', 'ответа', 'ответов').replace(/^\d+ /, '') + (SES.n ? ' · <b>' + Math.round(SES.good / SES.n * 100) + '%</b> верно' : '');
@@ -431,7 +519,9 @@ function show(c) {
     A.innerHTML = '<p class="mute small">Нажимай пункты в правильном порядке. Нажатие на пункт в ответе убирает его.</p><div class="seq" id="seq"></div><div class="pool" id="pool"></div><div class="btns"><button class="act" id="check" disabled>Проверить</button></div>';
     drawOrder();
   } else if (kind === 'q') {
-    A.innerHTML = '<textarea id="ta" rows="6" placeholder="Напиши ответ своими словами: можно тезисами и ключевыми словами. Ctrl+Enter — показать эталон."></textarea><div class="btns"><button class="act" id="reveal">Показать эталон</button><button class="ghost" id="skipw">Не знаю</button></div>';
+    stopOralTimer(); OLEFT = 45;
+    A.innerHTML = '<div class="otimer" id="otimer"><b id="ot-val">0:45</b><button type="button" id="ot-go">🎤 Ответить вслух (45 сек)</button><span class="mute" id="ot-st">Тренировка устного ответа (30–45 сек)</span></div>' +
+      '<textarea id="ta" rows="6" placeholder="Напиши тезисами или проговори вслух с таймером выше. Ctrl+Enter — показать эталон."></textarea><div class="btns"><button class="act" id="reveal">Показать эталон</button><button class="ghost" id="skipw">Не знаю</button></div>';
     setTimeout(() => { const t = $('#ta'); if (t && matchMedia('(min-width:700px)').matches) t.focus(); }, 30);
   }
 }
@@ -485,7 +575,7 @@ function openBlockTheory(m, blkIdx, card) {
   const bs = modBlocks(m), blk = bs[blkIdx];
   if (!blk) return openTheory(m, card);
   SES.th = { m, blk: blkIdx, card: card || null, full: false };
-  $('#card').hidden = true; $('#wait').hidden = true; $('#blk-done').hidden = true; $('#theory').hidden = false;
+  showStudyPane('theory');
   $('#t-mod').textContent = 'Модуль ' + mname(m);
   $('#t-kind').textContent = 'Блок ' + (blkIdx + 1) + ' из ' + bs.length + ' · сначала теория';
   $('#t-title').textContent = blk.title;
@@ -509,16 +599,16 @@ function openBlockTheory(m, blkIdx, card) {
   sbar();
   try { window.scrollTo(0, 0); } catch (e) { /* нет прокрутки */ }
 }
-function openTheory(m, card) {
+function openTheory(m, card, fromCase) {
   // card — новая карточка, перед которой теория открылась сама; без card — весь конспект модуля открыли кнопкой
-  SES.th = { m, blk: null, card: card || null, full: true };
-  $('#card').hidden = true; $('#wait').hidden = true; $('#blk-done').hidden = true; $('#theory').hidden = false;
+  SES.th = { m, blk: null, card: card || null, full: true, fromCase: !!fromCase };
+  showStudyPane('theory');
   $('#t-mod').textContent = 'Модуль ' + mname(m);
   $('#t-kind').textContent = card ? 'Новый модуль: сначала теория' : 'Весь конспект модуля';
   $('#t-title').textContent = MODS[m];
   $('#t-steps').hidden = true;
   $('#t-body').innerHTML = thHTML(m);
-  $('#t-go').textContent = (card || (SES.mode === 'lesson' && !SES.cur)) ? 'Понятно, к карточкам' : 'Вернуться к карточке';
+  $('#t-go').textContent = fromCase ? 'Вернуться к кейсу' : (card || (SES.mode === 'lesson' && !SES.cur)) ? 'Понятно, к карточкам' : 'Вернуться к карточке';
   $('#t-full').hidden = true;
   sbar();
   try { window.scrollTo(0, 0); } catch (e) { /* нет прокрутки */ }
@@ -529,7 +619,8 @@ function closeTheory() {
   if (t.blk != null) { S.th[t.m + ':' + t.blk] = Date.now(); }
   if (t.full && !S.th[t.m]) { S.th[t.m] = Date.now(); }
   save(); markDirty();
-  $('#theory').hidden = true; $('#card').hidden = false;
+  if (t.fromCase) { showStudyPane('case-box'); sbar(); return; }
+  showStudyPane('card');
   if (t.card) { show(t.card); return; }
   if (SES.mode === 'lesson' && (!t.full || !SES.cur)) { next(); return; }
 }
@@ -606,12 +697,14 @@ function checkOrder() {
 }
 function reveal(skip) {
   if (SES.done) return;
+  stopOralTimer();
   const c = SES.data, text = skip ? '' : ($('#ta') ? $('#ta').value : '');
   SES.your = text;
   const ta = $('#ta'); if (ta) ta.readOnly = true;
   $('#reveal').disabled = true; $('#skipw').disabled = true;
   const hits = c.kp.map(k => kpHit(k, text));
-  done(false, '<p class="verdict">Эталон</p><div class="model">' + fmt(c.ans) + '</div>' +
+  const frBtn = isMostlyFr(c.ans) ? '<div style="margin-bottom:8px"><button type="button" class="spk" data-spk="' + esc(c.ans) + '">🔊 Прослушать ответ по-французски</button></div>' : '';
+  done(false, '<p class="verdict">Эталон</p><div class="model">' + frBtn + fmt(c.ans) + '</div>' +
     (c.kp.length ? '<p><b>Ключевые пункты.</b> ' + (text.trim() ? 'Отмечены те, что нашлись в твоём ответе. Поправь галочки, если тренажёр ошибся.' : 'Отметь пункты, которые ты бы назвал.') + '</p><div class="kp" id="kp">' +
       c.kp.map((k, i) => '<label><input type="checkbox" data-k="' + i + '"' + (hits[i] ? ' checked' : '') + '><span>' + fmt(k.t) + '</span></label>').join('') + '</div><p id="kp-score" class="small"></p>' : ''), 'oral');
   oralScore();
@@ -664,7 +757,13 @@ function override() {
 // ---------- итог ----------
 function finish(empty) {
   if (!SES) return;
-  clearInterval(TIMER); SES.ended = true; SES.waiting = false;
+  clearInterval(TIMER); stopOralTimer(); stopSpeak(); SES.ended = true; SES.waiting = false;
+  if (SES.mode === 'cases' || SES.mode === 'blitz') {
+    const msg = SES.mode === 'blitz' && SES.bl && SES.bl.n
+      ? 'Блиц завершён: ' + SES.bl.ok + ' из ' + SES.bl.n + ' верно (лучшая серия ' + SES.bl.best + ')'
+      : 'Сессия кейсов завершена: решено ' + Object.keys(S.cases || {}).length + ' из ' + CASES.length;
+    SES = null; save(); flushSoon(); showHome(); toast(msg); return;
+  }
   panel('sum');
   const dur = Date.now() - SES.t0, pct = SES.n ? Math.round(SES.good / SES.n * 100) : 0;
   $('#sum-title').textContent = SES.n ? 'Сессия: ' + plural(SES.n, 'ответ', 'ответа', 'ответов') + ', ' + pct + '% верно' : (empty ? 'Сейчас нечего повторять' : 'Сессия завершена');
@@ -777,6 +876,8 @@ function mergeIn(x) {
   for (const m in (x.ms || {})) { const a = S.ms[m] || [0, 0], b = x.ms[m]; if (b && b[0] > a[0]) S.ms[m] = b.slice(); }
   if (x.set && (x.su || 0) > (S.su || 0)) { S.set = setFrom(x.set); S.su = x.su; applyLook(); }
   mergeTh(x.th);
+  for (const id in (x.cases || {})) if (!S.cases[id]) S.cases[id] = x.cases[id];
+  for (const d in (x.plan || {})) if (!S.plan[d]) S.plan[d] = x.plan[d];
   return n;
 }
 function mergeTh(th) { let ch = false; for (const m in (th || {})) if (!S.th[m]) { S.th[m] = th[m]; ch = true; } return ch; }
@@ -828,13 +929,13 @@ function flushSoon() { if (GS && GS.on()) GS.sync(); }
 function pack() {
   const c = {}; for (const id in S.cards) c[id] = enc(S.cards[id]);
   const set = Object.assign({}, S.set); delete set.voice; // голос у каждого устройства свой
-  return { app: 'ais-trainer', v: 2, c, days: S.days, set, su: S.su || 0, ra: S.ra || 0, ms: S.ms, th: S.th };
+  return { app: 'ais-trainer', v: 2, c, days: S.days, set, su: S.su || 0, ra: S.ra || 0, ms: S.ms, th: S.th, cases: S.cases, plan: S.plan };
 }
 function mergeRemote(x) {
   if (!x || x.app !== 'ais-trainer' || !x.c) return false;
   const before = JSON.stringify(S), cards = {};
   for (const id in x.c) cards[id] = dec(x.c[id]);
-  mergeIn({ cards, days: x.days, set: x.set ? Object.assign({}, x.set, { voice: S.set.voice }) : null, su: x.su, ra: x.ra, ms: x.ms, th: x.th });
+  mergeIn({ cards, days: x.days, set: x.set ? Object.assign({}, x.set, { voice: S.set.voice }) : null, su: x.su, ra: x.ra, ms: x.ms, th: x.th, cases: x.cases, plan: x.plan });
   if (!S.set.voice) delete S.set.voice;
   return JSON.stringify(S) !== before;
 }
@@ -881,7 +982,7 @@ $('#cv-open').onclick = () => { UI.thFilter = 'cv'; OPEN_TH.add(31); location.ha
 $('#m-all').onclick = () => setMods(ALL.slice());
 $('#m-none').onclick = () => setMods([]);
 $('#parts').addEventListener('click', e => { const b = e.target.closest('[data-part]'); if (b) setMods(PARTS[Number(b.dataset.part)][1].slice()); });
-$('#go').onclick = () => { if (UI.mode !== 'subnet' && !S.set.mods.length) { toast('Выбери хотя бы один модуль'); return; } startSession(UI.mode, UI.len); };
+$('#go').onclick = () => { if (!['subnet', 'cases', 'blitz'].includes(UI.mode) && !S.set.mods.length) { toast('Выбери хотя бы один модуль'); return; } startSession(UI.mode, UI.len); };
 $('#s-end').onclick = () => finish(false);
 $('#w-now').onclick = () => { if (SES && SES.waitCard) { SES.waiting = false; $('#wait').hidden = true; $('#card').hidden = false; show(SES.waitCard); } };
 $('#w-more').onclick = () => { if (SES) { SES.extraNew += 10; next(); } };
@@ -932,7 +1033,192 @@ $('#th-list').addEventListener('click', e => {
   }
 });
 $('#th-list').addEventListener('toggle', e => { const d = e.target; if (!d.matches || !d.matches('details[data-m]')) return; const m = Number(d.dataset.m); if (d.open) { OPEN_TH.add(m); if (!S.th[m] && TH[m]) { S.th[m] = Date.now(); save(); markDirty(); } } else OPEN_TH.delete(m); }, true);
+
+// ---------- кейсы-тикеты N2 ----------
+function openCase(idx) {
+  if (!CASES.length) return;
+  const i = Math.max(0, Math.min(idx, CASES.length - 1));
+  SES.cs = { idx: i, step: 0, log: [], opts: [] };
+  showStudyPane('case-box');
+  drawCase();
+  try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
+}
+function drawCase() {
+  const cs = CASES[SES.cs.idx], st = SES.cs.step;
+  sbar();
+  $('#cs-tag').textContent = 'Тикет #' + (SES.cs.idx + 1) + ' · ' + cs.tag;
+  $('#cs-step').textContent = st < cs.steps.length ? 'Шаг ' + (st + 1) + ' из ' + cs.steps.length : '✓ Тикет решён';
+  $('#cs-th').hidden = !TH[cs.mod];
+  $('#cs-th').dataset.cmod = cs.mod;
+  $('#cs-nav').innerHTML = CASES.map((x, k) => {
+    const done = !!S.cases[x.id];
+    return '<button class="bstep' + (k === SES.cs.idx ? ' on' : '') + (done ? ' done' : '') + '" data-cs="' + k + '" title="' + esc(x.title) + '">' + (done ? '✓ ' : '') + '#' + (k + 1) + '</button>';
+  }).join('');
+  $('#cs-title').textContent = cs.title;
+  $('#cs-ticket').textContent = cs.ticket;
+  $('#cs-hist').innerHTML = SES.cs.log.map((h, i) =>
+    '<div class="cs-hist"><div class="cs-ok">✓ Шаг ' + (i + 1) + ': ' + esc(h.ans) + '</div>' +
+    (h.out ? '<pre class="term-out">' + esc(h.out) + '</pre>' : '') +
+    (h.why ? '<p class="small mute" style="margin:4px 0 0">' + fmt(h.why) + '</p>' : '') + '</div>'
+  ).join('');
+  if (st < cs.steps.length) {
+    $('#cs-done').hidden = true;
+    const cur = cs.steps[st];
+    SES.cs.opts = shuffle(cur.opts.slice());
+    $('#cs-cur').innerHTML = '<div class="q" style="margin:12px 0 10px">' + fmt(cur.ask) + '</div>' +
+      SES.cs.opts.map((o, i) => '<button class="opt" data-csi="' + i + '"><kbd>' + (i + 1) + '</kbd><span>' + esc(o) + '</span></button>').join('') +
+      '<p id="cs-err" class="small" style="color:var(--red);margin:6px 0 0" hidden></p>';
+  } else {
+    $('#cs-cur').innerHTML = '';
+    if (!S.cases[cs.id]) { S.cases[cs.id] = Date.now(); save(); markDirty(); }
+    const frQuote = (cs.takeaway.match(/«([^»]+)»/) || [])[1] || '';
+    const spk = frQuote ? '<div style="margin-bottom:8px"><button type="button" class="spk" data-spk="' + esc(frQuote) + '">🔊 Прослушать фразу по-французски</button></div>' : '';
+    const nxt = SES.cs.idx + 1 < CASES.length ? SES.cs.idx + 1 : 0;
+    $('#cs-done').hidden = false;
+    $('#cs-done').innerHTML = '<div class="cs-take">' + spk + '<p style="margin:0">' + fmt(cs.takeaway) + '</p></div>' +
+      '<div class="btns"><button class="act" data-cs="' + nxt + '">Следующий кейс (#' + (nxt + 1) + ') →</button><button class="ghost" data-cs="' + SES.cs.idx + '">Пройти заново</button><button class="ghost" id="cs-end">Закончить</button></div>';
+    // обновляем пилюли навигации, чтобы галочка ✓ появилась сразу
+    $('#cs-nav').innerHTML = CASES.map((x, k) => {
+      const done = !!S.cases[x.id];
+      return '<button class="bstep' + (k === SES.cs.idx ? ' on' : '') + (done ? ' done' : '') + '" data-cs="' + k + '" title="' + esc(x.title) + '">' + (done ? '✓ ' : '') + '#' + (k + 1) + '</button>';
+    }).join('');
+    sbar();
+  }
+}
+$('#case-box').addEventListener('click', e => {
+  if (!SES || SES.mode !== 'cases') return;
+  if (e.target.closest('#cs-end')) { finish(false); return; }
+  if (e.target.closest('#cs-th')) { const m = Number($('#cs-th').dataset.cmod); if (TH[m]) openTheory(m, null, true); return; }
+  const nav = e.target.closest('[data-cs]');
+  if (nav) { openCase(Number(nav.dataset.cs)); return; }
+  const opt = e.target.closest('[data-csi]');
+  if (!opt || !SES.cs) return;
+  const cs = CASES[SES.cs.idx], cur = cs.steps[SES.cs.step];
+  const val = SES.cs.opts[Number(opt.dataset.csi)];
+  if (val === cur.opts[0]) {
+    SES.cs.log.push({ ans: val, out: cur.out, why: cur.why });
+    SES.cs.step++;
+    drawCase();
+  } else {
+    opt.classList.add('wrong'); opt.disabled = true;
+    const err = $('#cs-err'); if (err) { err.textContent = 'Не лучший шаг — попробуй другой вариант!'; err.hidden = false; }
+  }
+});
+
+// ---------- блиц: команды, порты и Event ID ----------
+const BL_CATS = [['all', 'Всё (' + BLITZ.length + ')'], ['port', 'Порты'], ['win', 'Windows / PS'], ['lin', 'Linux'], ['cisco', 'Cisco IOS'], ['ev', 'Event ID']];
+function startBlitz(cat) {
+  UI.blCat = cat || 'all';
+  const pool = BLITZ.map((x, i) => i).filter(i => UI.blCat === 'all' || BLITZ[i][0] === UI.blCat);
+  SES.bl = { cat: UI.blCat, q: shuffle(pool), streak: 0, best: 0, n: 0, ok: 0, cur: null, done: false, opts: [] };
+  showStudyPane('blitz-box');
+  drawBlitzCats();
+  nextBlitz();
+}
+function drawBlitzCats() {
+  $('#bl-cats').innerHTML = BL_CATS.map(([k, lab]) =>
+    '<button class="bstep' + (k === UI.blCat ? ' on' : '') + '" data-bcat="' + k + '">' + esc(lab) + '</button>'
+  ).join('');
+  $('#bl-mode').textContent = UI.blChoice ? 'Режим: выбор из 4' : 'Режим: ввод ответа';
+}
+function drawBlitzStat() {
+  const b = SES.bl;
+  $('#bl-streak').innerHTML = '🔥 Серия: <b>' + b.streak + '</b>' + (b.best > 1 ? ' <small>(рекорд ' + b.best + ')</small>' : '');
+  $('#bl-tot').innerHTML = 'Решено: <b>' + b.n + '</b>';
+  $('#bl-acc').innerHTML = 'Точность: <b>' + (b.n ? Math.round(b.ok / b.n * 100) + '%' : '—') + '</b>';
+  sbar();
+}
+function nextBlitz() {
+  const b = SES.bl; if (!b) return;
+  if (!b.q.length) {
+    const pool = BLITZ.map((x, i) => i).filter(i => b.cat === 'all' || BLITZ[i][0] === b.cat);
+    b.q = shuffle(pool);
+  }
+  const idx = b.q.shift(), item = BLITZ[idx];
+  b.cur = idx; b.done = false;
+  $('#bl-cat-lbl').textContent = (BL_CATS.find(x => x[0] === item[0]) || ['', ''])[1];
+  $('#bl-q').innerHTML = fmt(item[1]);
+  $('#bl-fb').hidden = true; $('#bl-next-row').hidden = true;
+  drawBlitzStat();
+  const A = $('#bl-ans');
+  if (UI.blChoice) {
+    const sameCat = BLITZ.filter((x, i) => i !== idx && x[0] === item[0] && x[2][0] !== item[2][0]);
+    const dist = shuffle(sameCat).slice(0, 3).map(x => x[2][0]);
+    b.opts = shuffle([item[2][0]].concat(dist));
+    A.innerHTML = b.opts.map((o, i) => '<button class="opt" data-bi="' + i + '"><kbd>' + (i + 1) + '</kbd><span><code>' + esc(o) + '</code></span></button>').join('');
+  } else {
+    A.innerHTML = '<form class="inrow" id="bl-form"><input id="bl-in" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Впиши порт, команду или Event ID" aria-label="Ответ"><button class="act" id="bl-chk">Проверить</button></form>';
+    setTimeout(() => { const inp = $('#bl-in'); if (inp) inp.focus(); }, 25);
+  }
+}
+function answerBlitz(val, btn) {
+  const b = SES.bl; if (!b || b.done) return;
+  const item = BLITZ[b.cur];
+  const ok = accepted(item[2], val);
+  b.done = true; b.n++;
+  if (ok) { b.ok++; b.streak++; if (b.streak > b.best) b.best = b.streak; }
+  else { b.streak = 0; b.q.splice(Math.min(2, b.q.length), 0, b.cur); }
+  if (UI.blChoice) {
+    $$('#bl-ans .opt').forEach((x, j) => { x.disabled = true; if (b.opts[j] === item[2][0]) x.classList.add('right'); else if (x === btn) x.classList.add('wrong'); });
+  } else {
+    const inp = $('#bl-in'); if (inp) { inp.readOnly = true; inp.classList.add(ok ? 'right' : 'wrong'); }
+    const chk = $('#bl-chk'); if (chk) chk.disabled = true;
+  }
+  const fb = $('#bl-fb');
+  fb.hidden = false; fb.className = 'fb ' + (ok ? 'ok' : 'bad');
+  fb.innerHTML = '<p class="verdict">' + (ok ? 'Верно!' : 'Ответ: <code>' + esc(item[2][0]) + '</code>') + '</p><p>' + fmt(item[3]) + '</p>';
+  $('#bl-next-row').hidden = false;
+  drawBlitzStat();
+}
+$('#blitz-box').addEventListener('click', e => {
+  if (!SES || SES.mode !== 'blitz') return;
+  const bc = e.target.closest('[data-bcat]');
+  if (bc) { startBlitz(bc.dataset.bcat); return; }
+  if (e.target.closest('#bl-mode')) { UI.blChoice = !UI.blChoice; drawBlitzCats(); nextBlitz(); return; }
+  if (e.target.closest('#bl-next')) { nextBlitz(); return; }
+  const opt = e.target.closest('[data-bi]');
+  if (opt && SES.bl && !SES.bl.done) { answerBlitz(SES.bl.opts[Number(opt.dataset.bi)], opt); }
+});
+$('#blitz-box').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!SES || SES.mode !== 'blitz' || !SES.bl || SES.bl.done) return;
+  const inp = $('#bl-in'); if (inp && inp.value.trim()) answerBlitz(inp.value.trim());
+});
+
+// ---------- план на 14 дней ----------
+function renderPlan() {
+  const doneDays = PLAN14.filter(x => !!S.plan[x.d]).length;
+  const pct = Math.round(doneDays / PLAN14.length * 100);
+  $('#pl-prog-txt').textContent = 'Выполнено ' + doneDays + ' из ' + PLAN14.length + ' дней (' + pct + '%)';
+  $('#pl-cases-txt').textContent = 'Решено кейсов N2: ' + Object.keys(S.cases || {}).length + ' из ' + CASES.length;
+  $('#pl-prog i').style.width = pct + '%';
+  $('#pl-list').innerHTML = PLAN14.map(day => {
+    const done = !!S.plan[day.d];
+    const acts = day.acts.map((a, i) => '<button type="button" data-pd="' + day.d + '" data-pa="' + i + '">' + esc(a.l) + ' →</button>').join('');
+    return '<div class="plan-day' + (done ? ' done' : '') + '"><div class="plan-head"><label><input type="checkbox" data-pchk="' + day.d + '"' + (done ? ' checked' : '') + '><span>День ' + day.d + ' · ' + esc(day.title) + '</span></label></div>' +
+      '<p class="small mute" style="margin:6px 0 0 31px">' + esc(day.desc) + '</p><div class="plan-acts" style="margin-left:31px">' + acts + '</div></div>';
+  }).join('');
+}
+$('#pl-list').addEventListener('change', e => {
+  const chk = e.target.closest('[data-pchk]'); if (!chk) return;
+  const d = chk.dataset.pchk;
+  if (chk.checked) S.plan[d] = Date.now(); else delete S.plan[d];
+  save(); markDirty(); renderPlan();
+});
+$('#pl-list').addEventListener('click', e => {
+  const b = e.target.closest('[data-pd]'); if (!b) return;
+  const day = PLAN14.find(x => x.d === Number(b.dataset.pd));
+  const a = day && day.acts[Number(b.dataset.pa)]; if (!a) return;
+  location.hash = '#train';
+  if (a.t === 'blk') { if (!S.set.mods.includes(a.m)) { S.set.mods.push(a.m); touchSet(); } UI.mode = 'lesson'; startSession('lesson', UI.len, { m: a.m, blk: a.b || 0 }); }
+  else if (a.t === 'case') { UI.mode = 'cases'; startSession('cases', UI.len, { caseId: a.id }); }
+  else if (a.t === 'blitz') { UI.mode = 'blitz'; startSession('blitz', UI.len, { cat: a.cat || 'all' }); }
+  else if (a.t === 'subnet' || a.t === 'oral' || a.t === 'srs' || a.t === 'weak') { UI.mode = a.t; startSession(a.t, UI.len); }
+});
+
 document.addEventListener('click', e => {
+  const sp = e.target.closest('button.spk');
+  if (sp) { e.preventDefault(); e.stopPropagation(); speakFr(sp.dataset.spk, sp); return; }
   const ip = $('#imgpop');
   if (ip && !ip.hidden) { ip.hidden = true; return; }
   const im = e.target.closest('figure.illo img');
@@ -976,8 +1262,10 @@ document.addEventListener('keydown', e => {
 $('#sum-more').onclick = () => { const m = SES ? SES.mode : 'srs'; SES = null; startSession(m, 10); };
 $('#sum-home').onclick = () => { SES = null; showHome(); };
 $('#ans').addEventListener('click', e => {
-  if (!SES || SES.done) return;
+  if (!SES) return;
   const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'ot-go') { toggleOralTimer(); return; }
+  if (SES.done) return;
   if (b.id === 'check') { e.preventDefault(); if (SES.kind === 'x') checkMulti(); else if (SES.kind === 'o') checkOrder(); else if (SES.kind === 'i') checkInput(); return; }
   if (b.id === 'reveal') return reveal(false);
   if (b.id === 'skipw') return reveal(true);
@@ -992,6 +1280,15 @@ document.addEventListener('keydown', e => {
   if (!SES || SES.ended || $('#study').hidden || SES.waiting || e.altKey) return;
   if (!$('#theory').hidden) { if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); closeTheory(); } return; }
   if (!$('#blk-done').hidden) { if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !$('#bd-next').hidden) { e.preventDefault(); $('#bd-next').click(); } return; }
+  if (!$('#case-box').hidden) {
+    if (/^[1-4]$/.test(e.key)) { const b = $$('#cs-cur .opt')[Number(e.key) - 1]; if (b && !b.disabled) { e.preventDefault(); b.click(); } }
+    return;
+  }
+  if (!$('#blitz-box').hidden) {
+    if (SES.bl && SES.bl.done) { if (e.key === 'Enter') { e.preventDefault(); nextBlitz(); } return; }
+    if (UI.blChoice && /^[1-4]$/.test(e.key)) { const b = $$('#bl-ans .opt')[Number(e.key) - 1]; if (b) { e.preventDefault(); b.click(); } }
+    return;
+  }
   const tag = e.target.tagName, inField = tag === 'INPUT' || tag === 'TEXTAREA';
   if (SES.done) {
     if (inField && e.target.type === 'checkbox') { if (e.key === ' ') return; }

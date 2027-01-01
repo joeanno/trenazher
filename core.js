@@ -76,9 +76,13 @@ function linkTerms(html, seen) {
     }).replace(/<\/button>-(?=[А-Яа-яЁёA-Za-z0-9])/g, '</button>&#8209;');
   }).join('');
 }
+const frOnly = s => String(s || '').split('·').map(p => p.split(/\s[—–]\s/)[0].replace(/\.$/, '').trim()).filter(Boolean).join('. ');
 const mdPara = (t, seen) => {
   if (t.startsWith('! ')) return '<p class="trap">' + linkTerms(fmt(t.slice(2)), seen) + '</p>';
-  if (t.startsWith('FR: ')) return '<p class="fr"><b>По-французски.</b> ' + fmt(t.slice(4)) + '</p>';
+  if (t.startsWith('FR: ')) {
+    const body = t.slice(4);
+    return '<p class="fr"><button type="button" class="spk" data-spk="' + esc(frOnly(body)) + '" title="Прослушать произношение по-французски">🔊 FR</button> <b>По-французски.</b> ' + fmt(body) + '</p>';
+  }
   if (t.startsWith('> ')) return '<div class="gist"><b>💡 Простыми словами:</b> ' + linkTerms(fmt(t.slice(2)), seen) + '</div>';
   if (t.startsWith('= ')) return '<div class="exbox"><b>📌 Пример:</b> ' + linkTerms(fmt(t.slice(2)), seen) + '</div>';
   return '<p>' + linkTerms(fmt(t), seen) + '</p>';
@@ -413,6 +417,52 @@ function sched(p, g, now, set, fuzz) {
   return c;
 }
 
-G.CORE = { MIN, HOUR, DAY, SHIFT, MODS, PARTS, CV_MODS, JOB_MODS, ORDER, NO, NEWMODS, TYPES, esc, fmt, md, norm, loose, shuffle, hash, pad, dayKey, addDays, fmtIv,
+// ---------- план подготовки на 14 дней ----------
+const PLAN14 = [
+  { d: 1, title: 'Моё CV · Стажировка ENVEA (блоки 1–2)', desc: 'Разбираем до автоматизма все слова ENVEA (Windows 11 IoT, UAC, NIS2, Manifest, SCM, PowerShell, Sysprep, Clonezilla) + 2 личных кейса.', acts: [
+    { l: 'CV · Блок 1 (ENVEA)', t: 'blk', m: 31, b: 0 }, { l: 'CV · Блок 2 (Sysprep/PS)', t: 'blk', m: 31, b: 1 }, { l: 'Кейс #7 ENVEA', t: 'case', id: 'c07' }, { l: 'Кейс #8 RDP/PS', t: 'case', id: 'c08' }
+  ] },
+  { d: 2, title: 'Моё CV · Проекты и все 5 строк Compétences (блоки 3–7)', desc: 'INTEK, LDS, 3 учебных проекта (BloodHound, Stormshield, RODC, ALB/RDS/ElastiCache) и все инструменты (Nagios, Rsyslog, Ansible, GLPI).', acts: [
+    { l: 'CV · Блок 3 (INTEK/LDS)', t: 'blk', m: 31, b: 2 }, { l: 'CV · Блок 4 (Проекты)', t: 'blk', m: 31, b: 3 }, { l: 'CV · Блок 7 (Nagios/GLPI)', t: 'blk', m: 31, b: 6 }, { l: 'Кейс #9 Sysprep', t: 'case', id: 'c09' }
+  ] },
+  { d: 3, title: 'Ответы RH и рассказ о себе по-французски', desc: 'Репетируй вслух с кнопкой 🔊 FR и таймером 45 сек: презентация, «дырки» 2019–2025, почему не взяли в ENVEA, зарплата.', acts: [
+    { l: 'Модуль: Ответы RH (FR)', t: 'blk', m: 30, b: 0 }, { l: '15 мин повторение SM-2', t: 'srs' }
+  ] },
+  { d: 4, title: 'Сети · База: OSI, MAC, Switch, ARP и путь пакета', desc: 'Уровни OSI, обучение коммутатора, ARP (посылка IP vs грузовики MAC) + диагностика MTU/VPN.', acts: [
+    { l: 'Модуль: Основы сетей', t: 'blk', m: 1, b: 0 }, { l: 'Кейс #14 VPN/MTU', t: 'case', id: 'c14' }, { l: 'Блиц: порты (5 мин)', t: 'blitz', cat: 'port' }
+  ] },
+  { d: 5, title: 'Сети · IPv4, подсети, NAT/PAT и IPv6', desc: 'Метод шага блока (/24–/30), RFC 1918, APIPA и 10 минут живого генератора подсетей до уверенности.', acts: [
+    { l: 'Модуль: Подсети и NAT', t: 'blk', m: 2, b: 0 }, { l: 'Генератор подсетей', t: 'subnet' }, { l: 'Кейс #1 APIPA/DHCP', t: 'case', id: 'c01' }
+  ] },
+  { d: 6, title: 'Сети · TCP/UDP, порты, DHCP, DNS, HTTPS', desc: 'Рукопожатие TCP, DORA, главные записи DNS (A, MX, TXT, SRV) + доводим 16 портов до рефлекса.', acts: [
+    { l: 'Модуль: TCP/UDP/DNS', t: 'blk', m: 3, b: 0 }, { l: 'Блиц: все 16 портов', t: 'blitz', cat: 'port' }, { l: 'Кейс #2 DNS', t: 'case', id: 'c02' }
+  ] },
+  { d: 7, title: 'Сети · Коммутация, VLAN, Trunk и STP + повторение', desc: 'Access vs Trunk 802.1Q, защита портов и ловушка «allowed vlan add» + повторение недели (SM-2).', acts: [
+    { l: 'Модуль: VLAN и STP', t: 'blk', m: 4, b: 0 }, { l: 'Кейс #3 Trunk VLAN', t: 'case', id: 'c03' }, { l: 'Блиц: Cisco IOS', t: 'blitz', cat: 'cisco' }, { l: 'Повторение SM-2', t: 'srs' }
+  ] },
+  { d: 8, title: 'Сети · OSPF, HSRP, Firewall, DMZ и VPN', desc: 'Объезд аварии OSPF, виртуальный шлюз HSRP/VRRP, DMZ и VPN IPsec/SSL (плюс 802.1X/RADIUS).', acts: [
+    { l: 'Модуль: Маршрутизация', t: 'blk', m: 5, b: 0 }, { l: 'Модуль: Периметр и VPN', t: 'blk', m: 6, b: 0 }, { l: 'Кейс #16 OSPF ExStart', t: 'case', id: 'c16' }
+  ] },
+  { d: 9, title: 'Системы · Windows Server, Active Directory, GPO, AGDLP', desc: 'Лес/домен/OU, LSDOU, Share vs NTFS, 5 ролей FSMO и главные Event ID Windows.', acts: [
+    { l: 'Модуль: Windows и AD', t: 'blk', m: 8, b: 0 }, { l: 'Кейс #4 Share/NTFS', t: 'case', id: 'c04' }, { l: 'Кейс #5 GPO', t: 'case', id: 'c05' }, { l: 'Кейс #6 Блокировка 4740', t: 'case', id: 'c06' }
+  ] },
+  { d: 10, title: 'Системы · Linux, службы systemd и команды', desc: 'Права chmod 600/640/755, ip a, ss -tulpn, systemctl, journalctl, df/du и ключи SSH (плюс 15 мин в WSL2 руками!).', acts: [
+    { l: 'Модуль: Linux', t: 'blk', m: 9, b: 0 }, { l: 'Блиц: команды Linux', t: 'blitz', cat: 'lin' }, { l: 'Кейс #10 df vs du', t: 'case', id: 'c10' }, { l: 'Кейс #11 Nginx 443', t: 'case', id: 'c11' }
+  ] },
+  { d: 11, title: 'Инфраструктура · Виртуализация, RAID, Бэкапы 3-2-1-1-0 и Veeam', desc: 'ESXi/Hyper-V/vMotion, snapshot ≠ бэкап, RAID 1/5/6/10, RPO/RTO и Veeam Instant Recovery / Hardened repo.', acts: [
+    { l: 'Модуль: Виртуализация', t: 'blk', m: 10, b: 0 }, { l: 'Модуль: HA и бэкапы', t: 'blk', m: 11, b: 0 }, { l: 'Блиц: команды Windows', t: 'blitz', cat: 'win' }
+  ] },
+  { d: 12, title: 'Безопасность · Microsoft 365, Entra ID и Почта (SPF/DKIM/DMARC)', desc: 'Гибрид Entra Connect, Conditional Access, фишинг AiTM, FOVI и жёсткий DMARC p=reject.', acts: [
+    { l: 'Модуль: M365 и Entra ID', t: 'blk', m: 22, b: 0 }, { l: 'Модуль: Почта', t: 'blk', m: 23, b: 0 }, { l: 'Кейс #12 Фишинг AiTM', t: 'case', id: 'c12' }, { l: 'Кейс #15 FOVI', t: 'case', id: 'c15' }
+  ] },
+  { d: 13, title: 'Эксплуатация · ITIL/GLPI, Логи/Event ID и Траблшутинг', desc: 'Incident vs Request vs Problem vs Change, SLA, Event ID 4624/4625/4740/4688/7045/1102 и диагностика снизу вверх.', acts: [
+    { l: 'Модуль: ITIL и GLPI', t: 'blk', m: 28, b: 0 }, { l: 'Модуль: Траблшутинг', t: 'blk', m: 19, b: 0 }, { l: 'Блиц: Event ID', t: 'blitz', cat: 'ev' }
+  ] },
+  { d: 14, title: 'Генеральная репетиция собеседования (FR)', desc: 'Закрываем слабые места, прогоняем 10 устных вопросов по-французски с таймером 45 сек и решаем 3 кейса подряд!', acts: [
+    { l: 'Пробное собеседование (FR)', t: 'oral' }, { l: 'Разобрать слабые места', t: 'weak' }, { l: 'Кейс #13 Увольнение M365', t: 'case', id: 'c13' }, { l: 'Блиц: всё подряд', t: 'blitz', cat: 'all' }
+  ] }
+];
+
+G.CORE = { MIN, HOUR, DAY, SHIFT, MODS, PARTS, CV_MODS, JOB_MODS, ORDER, NO, NEWMODS, TYPES, PLAN14, esc, fmt, frOnly, md, norm, loose, shuffle, hash, pad, dayKey, addDays, fmtIv,
   ip2n, n2ip, maskOf, netOf, bcOf, v6expand, v6compress, GEN, GEN_TITLES, parseCard, parseKp, accepted, kpHit, parseTheory, assignBlocks, DEFAULTS, blank, sched };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

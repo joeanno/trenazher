@@ -198,6 +198,30 @@ details.inline-th.fb-th{margin:12px 0 4px;background:var(--card)}
 .cv-box b{display:block;font:700 18px/1.3 var(--f);color:var(--ink);margin-bottom:4px}
 .cv-box .bprog i{background:var(--ok)}
 .cv-box .btns{margin:10px 0 0}
+/* озвучка FR, таймер 45 сек, кейсы N2, блиц и план на 14 дней */
+.spk{display:inline-flex;align-items:center;gap:4px;border:1px solid color-mix(in srgb,var(--blue) 45%,var(--line));background:color-mix(in srgb,var(--blue) 10%,var(--card));color:var(--blue);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600;vertical-align:middle;margin-right:6px;min-height:30px}
+.spk:hover{background:color-mix(in srgb,var(--blue) 20%,var(--card))}
+.spk.on{background:var(--blue);color:var(--on);border-color:var(--blue)}
+.otimer{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);font-size:14px}
+.otimer b{font-variant-numeric:tabular-nums;font-size:16px;min-width:44px}
+.otimer.warn b{color:var(--acc)}.otimer.over b{color:var(--red)}
+.otimer button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:5px 11px;font-size:13.5px;font-weight:600;min-height:34px}
+.otimer button:hover{border-color:var(--blue);color:var(--blue)}
+.ticket{border-left:4px solid var(--acc);background:color-mix(in srgb,var(--acc) 9%,var(--card));padding:12px 15px;border-radius:0 10px 10px 0;margin:10px 0 14px;font-size:15.5px}
+.term-out{background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:12px 14px;font:13.5px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-x:auto;margin:8px 0 12px}
+.cs-hist{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:10px 0;background:var(--soft)}
+.cs-hist .cs-ok{color:var(--ok);font-weight:600;font-size:14px}
+.cs-take{border-left:4px solid var(--ok);background:color-mix(in srgb,var(--ok) 9%,var(--card));padding:13px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+.bl-stat{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:8px 0 14px;font-size:14px;color:var(--mute)}
+.bl-stat b{color:var(--ink)}
+.plan-day{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:10px 0;background:var(--card)}
+.plan-day.done{border-color:color-mix(in srgb,var(--ok) 55%,var(--line));background:color-mix(in srgb,var(--ok) 4%,var(--card))}
+.plan-head{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.plan-head label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-weight:700;font-size:16.5px;flex:1}
+.plan-head input{width:21px;height:21px;margin-top:2px;flex:none;accent-color:var(--ok)}
+.plan-acts{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.plan-acts button{border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:6px 11px;font-size:13.5px;font-weight:500;min-height:36px}
+.plan-acts button:hover{border-color:var(--blue);color:var(--blue)}
 .bprog{height:6px;border-radius:4px;background:var(--line);overflow:hidden;margin:8px 0 4px}
 .bprog i{display:block;height:100%;background:var(--blue);transition:width .2s}
 details.tmod{border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--card)}
@@ -259,6 +283,7 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
   <nav>
     <a href="#train" class="on">Тренировка</a>
     <a href="#theory">Курс и теория</a>
+    <a href="#plan">План (14 дн)</a>
     <a href="#progress">Прогресс</a>
     <a href="#cards">Карточки</a>
     <a href="#prefs">Настройки</a>
@@ -297,7 +322,7 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
           <button class="chip" data-len="10">10 мин</button><button class="chip" data-len="20">20 мин</button><button class="chip" data-len="30">30 мин</button><button class="chip" data-len="45">45 мин</button><button class="chip" data-len="60">1 час</button><button class="chip" data-len="0">без лимита</button>
         </div>
         <div class="row" id="modes"><b>Режим</b>
-          <button class="chip" data-mode="lesson">Урок: теория → карточки</button><button class="chip" data-mode="srs">Повторение (SM-2)</button><button class="chip" data-mode="subnet">Подсети</button><button class="chip" data-mode="oral">Собеседование</button><button class="chip" data-mode="weak">Слабые места</button>
+          <button class="chip" data-mode="lesson">Урок: теория → карточки</button><button class="chip" data-mode="srs">Повторение (SM-2)</button><button class="chip" data-mode="cases">🛠 Кейсы N2</button><button class="chip" data-mode="blitz">⌨️ Команды и порты</button><button class="chip" data-mode="subnet">Подсети</button><button class="chip" data-mode="oral">Собеседование</button><button class="chip" data-mode="weak">Слабые места</button>
         </div>
         <p class="mute small" id="mode-note"></p>
         <details class="mods"><summary id="mods-sum">Модули</summary>
@@ -350,6 +375,24 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
       <p class="mute" id="bd-note"></p>
       <div class="btns"><button class="act" id="bd-next">Следующий блок →</button><button class="ghost" id="bd-retry">Повторить карточки блока</button><button class="ghost" id="bd-end">Закончить сессию</button></div>
     </article>
+    <article class="card" id="case-box" hidden>
+      <div class="meta"><span id="cs-tag"></span><span id="cs-step"></span><button id="cs-th">Конспект по теме</button></div>
+      <div class="bsteps" id="cs-nav"></div>
+      <h2 id="cs-title"></h2>
+      <div class="ticket" id="cs-ticket"></div>
+      <div id="cs-hist"></div>
+      <div id="cs-cur"></div>
+      <div id="cs-done" hidden></div>
+    </article>
+    <article class="card" id="blitz-box" hidden>
+      <div class="meta"><span>⌨️ Блиц: команды, порты, Event ID</span><span id="bl-cat-lbl"></span></div>
+      <div class="bsteps" id="bl-cats"></div>
+      <div class="bl-stat"><span id="bl-streak">🔥 Серия: <b>0</b></span><span id="bl-tot">Решено: <b>0</b></span><span id="bl-acc">Точность: <b>—</b></span><button type="button" class="ghost" id="bl-mode" style="min-height:34px;padding:5px 11px;font-size:13px;margin-left:auto">Режим: выбор из 4</button></div>
+      <div class="q" id="bl-q"></div>
+      <div id="bl-ans"></div>
+      <div id="bl-fb" class="fb" hidden></div>
+      <div class="btns" id="bl-next-row" hidden><button class="act" id="bl-next">Дальше →</button></div>
+    </article>
     <div id="wait" class="panel" hidden>
       <h2>Ждём возврата карточек</h2>
       <p class="mute">Карточки, на которых ты ошибся, вернутся через:</p>
@@ -394,6 +437,25 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
     </div>
   </div>
   <div id="th-list"></div>
+</section>
+
+<section id="v-plan" hidden>
+  <h1>План подготовки на 14 дней</h1>
+  <p class="mute" style="max-width:74ch">Готовый маршрут без хаоса: 45–60 минут в день, от полного разбора твоего CV до уверенного прохождения собеседования по-французски. Нажимай кнопки прямо внутри дня и отмечай выполненные шаги.</p>
+  <div class="panel" style="margin:12px 0 16px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><b id="pl-prog-txt">Выполнено 0 из 14 дней</b><span class="small mute" id="pl-cases-txt">Решено кейсов N2: 0 из 16</span></div>
+    <div class="bprog" id="pl-prog" style="margin:10px 0 4px"><i style="width:0%"></i></div>
+    <p class="small mute" style="margin:6px 0 0">Ритм дня: <b>15 мин</b> повторение SM-2 → <b>25 мин</b> 1–2 новых блока/кейса → <b>10 мин</b> проговорить вслух своими словами (метод Фейнмана) и прослушать 🔊 FR.</p>
+  </div>
+  <div id="pl-list"></div>
+  <div class="panel" style="margin-top:20px">
+    <h2>3 короткие практики руками (вне тренажёра, по 20–30 мин)</h2>
+    <ul class="small" style="margin:8px 0 0;padding-left:20px">
+      <li style="margin:6px 0"><b>1. Сети в Cisco Packet Tracer (бесплатно, 1 вечер):</b> собери 2 ПК (VLAN 10 и 20) → Switch → Trunk 802.1Q → Router (подынтерфейсы + DHCP) и включи режим <i>Simulation</i>, чтобы глазами увидеть ARP и смену MAC на маршрутизаторе.</li>
+      <li style="margin:6px 0"><b>2. Linux в WSL2 на Windows (15 минут):</b> набери руками <code>ip a</code>, <code>ip r</code>, <code>ss -tulpn</code>, <code>chmod 600</code>, <code>df -h</code>, <code>du -sh *</code>, <code>ssh-keygen -t ed25519</code> — пальцы запоминают команды быстрее глаз.</li>
+      <li style="margin:6px 0"><b>3. Метод Фейнмана вслух (10 минут в день):</b> закрой экран и за 30 секунд объясни вслух воображаемому рекрутеру 2 темы дня (например, «что я делал в ENVEA» или «что такое NAT/PAT») — сначала по-русски, потом ключевые фразы по-французски.</li>
+    </ul>
+  </div>
 </section>
 
 <section id="v-progress" hidden>
@@ -532,6 +594,8 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
 
 <script src="data/diagrams.js"></script>
 <script src="data/glossary.js"></script>
+<script src="data/cases.js"></script>
+<script src="data/blitz.js"></script>
 <script src="core.js"></script>
 <script src="data/m01.js"></script>
 <script src="data/m02.js"></script>
