@@ -1,7 +1,7 @@
 /* Тренажёр AIS — интерфейс, сессии, хранение и синхронизация. Логика интервалов — в core.js. */
 {
 const C = globalThis.CORE;
-const { MIN, DAY, MODS, PARTS, CV_MODS, JOB_MODS, NO, NEWMODS, TYPES, PLAN14, esc, fmt, md, shuffle, dayKey, addDays, fmtIv, GEN, parseCard, accepted, kpHit, parseTheory, assignBlocks, DEFAULTS, sched } = C;
+const { MIN, DAY, MODS, PARTS, CV_MODS, JOB_MODS, NO, NEWMODS, TYPES, PLAN14, LABS10, esc, fmt, md, shuffle, dayKey, addDays, fmtIv, GEN, parseCard, accepted, kpHit, parseTheory, assignBlocks, DEFAULTS, sched } = C;
 const KEY = 'ais-trainer-v1';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LV = { J: 0, C: 1, E: 2 };
@@ -22,7 +22,7 @@ const PT = assignBlocks(CARDS, TH); // разобранные мини-блок�
 const modBlocks = m => (PT[m] && PT[m].blocks) || [];
 
 // ---------- состояние ----------
-const fresh = () => ({ v: 1, cards: {}, days: {}, ms: {}, th: {}, cases: {}, plan: {}, set: JSON.parse(JSON.stringify(DEFAULTS)), su: 0, ra: 0 });
+const fresh = () => ({ v: 1, cards: {}, days: {}, ms: {}, th: {}, cases: {}, plan: {}, labs: {}, set: JSON.parse(JSON.stringify(DEFAULTS)), su: 0, ra: 0 });
 // Настройки из старых версий получают новые модули включёнными.
 function migrateSet(set) {
   if ((set.mv || 1) < 2) { set.mods = (set.mods || []).concat(NEWMODS.filter(m => m <= 29 && !(set.mods || []).includes(m))); set.mv = 2; }
@@ -34,7 +34,7 @@ const setFrom = x => migrateSet(Object.assign(JSON.parse(JSON.stringify(DEFAULTS
 function load() {
   let s = null; try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { s = null; }
   const f = fresh(); if (!s || typeof s !== 'object') return f;
-  s.cards = s.cards || {}; s.days = s.days || {}; s.ms = s.ms || {}; s.th = s.th || {}; s.cases = s.cases || {}; s.plan = s.plan || {}; s.set = s.set ? setFrom(s.set) : f.set; s.su = s.su || 0; s.ra = s.ra || 0;
+  s.cards = s.cards || {}; s.days = s.days || {}; s.ms = s.ms || {}; s.th = s.th || {}; s.cases = s.cases || {}; s.plan = s.plan || {}; s.labs = s.labs || {}; s.set = s.set ? setFrom(s.set) : f.set; s.su = s.su || 0; s.ra = s.ra || 0;
   return s;
 }
 let S = load();
@@ -878,6 +878,7 @@ function mergeIn(x) {
   mergeTh(x.th);
   for (const id in (x.cases || {})) if (!S.cases[id]) S.cases[id] = x.cases[id];
   for (const d in (x.plan || {})) if (!S.plan[d]) S.plan[d] = x.plan[d];
+  for (const l in (x.labs || {})) if (!S.labs[l]) S.labs[l] = x.labs[l];
   return n;
 }
 function mergeTh(th) { let ch = false; for (const m in (th || {})) if (!S.th[m]) { S.th[m] = th[m]; ch = true; } return ch; }
@@ -929,13 +930,13 @@ function flushSoon() { if (GS && GS.on()) GS.sync(); }
 function pack() {
   const c = {}; for (const id in S.cards) c[id] = enc(S.cards[id]);
   const set = Object.assign({}, S.set); delete set.voice; // голос у каждого устройства свой
-  return { app: 'ais-trainer', v: 2, c, days: S.days, set, su: S.su || 0, ra: S.ra || 0, ms: S.ms, th: S.th, cases: S.cases, plan: S.plan };
+  return { app: 'ais-trainer', v: 2, c, days: S.days, set, su: S.su || 0, ra: S.ra || 0, ms: S.ms, th: S.th, cases: S.cases, plan: S.plan, labs: S.labs };
 }
 function mergeRemote(x) {
   if (!x || x.app !== 'ais-trainer' || !x.c) return false;
   const before = JSON.stringify(S), cards = {};
   for (const id in x.c) cards[id] = dec(x.c[id]);
-  mergeIn({ cards, days: x.days, set: x.set ? Object.assign({}, x.set, { voice: S.set.voice }) : null, su: x.su, ra: x.ra, ms: x.ms, th: x.th, cases: x.cases, plan: x.plan });
+  mergeIn({ cards, days: x.days, set: x.set ? Object.assign({}, x.set, { voice: S.set.voice }) : null, su: x.su, ra: x.ra, ms: x.ms, th: x.th, cases: x.cases, plan: x.plan, labs: x.labs });
   if (!S.set.voice) delete S.set.voice;
   return JSON.stringify(S) !== before;
 }
@@ -1185,7 +1186,34 @@ $('#blitz-box').addEventListener('submit', e => {
   const inp = $('#bl-in'); if (inp && inp.value.trim()) answerBlitz(inp.value.trim());
 });
 
-// ---------- план на 14 дней ----------
+// ---------- план на 14 дней + 10 практик руками ----------
+const OPEN_LABS = new Set(['l01']);
+function renderLabs() {
+  const list = LABS10 || [];
+  const doneN = list.filter(x => !!S.labs[x.id]).length;
+  const pct = list.length ? Math.round(doneN / list.length * 100) : 0;
+  if ($('#lb-prog-txt')) $('#lb-prog-txt').textContent = 'Выполнено ' + doneN + ' из ' + list.length + ' (' + pct + '%)';
+  if ($('#lb-prog i')) $('#lb-prog i').style.width = pct + '%';
+  let lastGrp = '';
+  if ($('#lb-list')) $('#lb-list').innerHTML = list.map((lb, idx) => {
+    const done = !!S.labs[lb.id];
+    const gh = lb.grp !== lastGrp ? (lastGrp = lb.grp, '<h3 class="part" style="margin:16px 0 6px">' + esc(lb.grp) + '</h3>') : '';
+    const stepsHtml = '<ol>' + lb.steps.map(s => '<li>' + fmt(s) + '</li>').join('') + '</ol>';
+    return gh + '<div class="lab-card' + (done ? ' done' : '') + '"><div class="lab-head"><label><input type="checkbox" data-lchk="' + esc(lb.id) + '"' + (done ? ' checked' : '') + '><span>' + (idx + 1) + '. ' + esc(lb.title) + '</span></label><span class="lab-meta">' + esc(lb.time) + '</span></div>' +
+      '<p class="small mute" style="margin:0 14px 10px">' + esc(lb.goal) + '</p>' +
+      '<details class="lab-det" data-lid="' + esc(lb.id) + '"' + (OPEN_LABS.has(lb.id) ? ' open' : '') + '><summary>Пошаговое задание (' + lb.steps.length + ' шагов) ▾</summary>' + stepsHtml + '</details></div>';
+  }).join('');
+}
+$('#lb-list').addEventListener('change', e => {
+  const chk = e.target.closest('[data-lchk]'); if (!chk) return;
+  const id = chk.dataset.lchk;
+  if (chk.checked) S.labs[id] = Date.now(); else delete S.labs[id];
+  save(); markDirty(); renderLabs();
+});
+$('#lb-list').addEventListener('toggle', e => {
+  const d = e.target; if (!d.matches || !d.matches('details[data-lid]')) return;
+  if (d.open) OPEN_LABS.add(d.dataset.lid); else OPEN_LABS.delete(d.dataset.lid);
+}, true);
 function renderPlan() {
   const doneDays = PLAN14.filter(x => !!S.plan[x.d]).length;
   const pct = Math.round(doneDays / PLAN14.length * 100);
@@ -1198,6 +1226,7 @@ function renderPlan() {
     return '<div class="plan-day' + (done ? ' done' : '') + '"><div class="plan-head"><label><input type="checkbox" data-pchk="' + day.d + '"' + (done ? ' checked' : '') + '><span>День ' + day.d + ' · ' + esc(day.title) + '</span></label></div>' +
       '<p class="small mute" style="margin:6px 0 0 31px">' + esc(day.desc) + '</p><div class="plan-acts" style="margin-left:31px">' + acts + '</div></div>';
   }).join('');
+  renderLabs();
 }
 $('#pl-list').addEventListener('change', e => {
   const chk = e.target.closest('[data-pchk]'); if (!chk) return;

@@ -222,6 +222,17 @@ details.inline-th.fb-th{margin:12px 0 4px;background:var(--card)}
 .plan-acts{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
 .plan-acts button{border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:6px 11px;font-size:13.5px;font-weight:500;min-height:36px}
 .plan-acts button:hover{border-color:var(--blue);color:var(--blue)}
+.lab-card{border:1px solid var(--line);border-radius:12px;margin:9px 0;background:var(--card)}
+.lab-card.done{border-color:color-mix(in srgb,var(--ok) 55%,var(--line));background:color-mix(in srgb,var(--ok) 4%,var(--card))}
+.lab-head{display:flex;gap:10px;align-items:center;padding:12px 14px;flex-wrap:wrap}
+.lab-head label{display:flex;gap:10px;align-items:center;cursor:pointer;font-weight:700;font-size:15.5px;flex:1}
+.lab-head input{width:20px;height:20px;flex:none;accent-color:var(--ok)}
+.lab-meta{font-size:12.5px;color:var(--mute);background:var(--soft);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.lab-det{border-top:1px solid var(--line);padding:0 14px 12px}
+.lab-det summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--blue);padding:9px 0 4px;list-style:none}
+.lab-det summary::-webkit-details-marker{display:none}
+.lab-det ol{margin:6px 0 0;padding-left:20px;font-size:14.5px;line-height:1.55}
+.lab-det li{margin:5px 0}
 .bprog{height:6px;border-radius:4px;background:var(--line);overflow:hidden;margin:8px 0 4px}
 .bprog i{display:block;height:100%;background:var(--blue);transition:width .2s}
 details.tmod{border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--card)}
@@ -448,13 +459,14 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
     <p class="small mute" style="margin:6px 0 0">Ритм дня: <b>15 мин</b> повторение SM-2 → <b>25 мин</b> 1–2 новых блока/кейса → <b>10 мин</b> проговорить вслух своими словами (метод Фейнмана) и прослушать 🔊 FR.</p>
   </div>
   <div id="pl-list"></div>
-  <div class="panel" style="margin-top:20px">
-    <h2>3 короткие практики руками (вне тренажёра, по 20–30 мин)</h2>
-    <ul class="small" style="margin:8px 0 0;padding-left:20px">
-      <li style="margin:6px 0"><b>1. Сети в Cisco Packet Tracer (бесплатно, 1 вечер):</b> собери 2 ПК (VLAN 10 и 20) → Switch → Trunk 802.1Q → Router (подынтерфейсы + DHCP) и включи режим <i>Simulation</i>, чтобы глазами увидеть ARP и смену MAC на маршрутизаторе.</li>
-      <li style="margin:6px 0"><b>2. Linux в WSL2 на Windows (15 минут):</b> набери руками <code>ip a</code>, <code>ip r</code>, <code>ss -tulpn</code>, <code>chmod 600</code>, <code>df -h</code>, <code>du -sh *</code>, <code>ssh-keygen -t ed25519</code> — пальцы запоминают команды быстрее глаз.</li>
-      <li style="margin:6px 0"><b>3. Метод Фейнмана вслух (10 минут в день):</b> закрой экран и за 30 секунд объясни вслух воображаемому рекрутеру 2 темы дня (например, «что я делал в ENVEA» или «что такое NAT/PAT») — сначала по-русски, потом ключевые фразы по-французски.</li>
-    </ul>
+  <div class="panel" style="margin-top:24px" id="labs-panel">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px">
+      <h2 style="margin:0">🔧 10 коротких практик руками (вне тренажёра, по 15–30 мин)</h2>
+      <span class="small mute" id="lb-prog-txt">Выполнено 0 из 10</span>
+    </div>
+    <p class="small mute" style="margin:6px 0 10px">Всё делается бесплатно прямо на твоём Windows-ноутбуке (Cisco Packet Tracer, PowerShell, WSL2/Ubuntu, Wireshark и диктофон). Раскрой шаги, сделай руками и поставь галочку — после этого тема запоминается намертво.</p>
+    <div class="bprog" id="lb-prog" style="margin:0 0 14px"><i style="width:0%;background:var(--ok)"></i></div>
+    <div id="lb-list"></div>
   </div>
 </section>
 

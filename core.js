@@ -463,6 +463,98 @@ const PLAN14 = [
   ] }
 ];
 
-G.CORE = { MIN, HOUR, DAY, SHIFT, MODS, PARTS, CV_MODS, JOB_MODS, ORDER, NO, NEWMODS, TYPES, PLAN14, esc, fmt, frOnly, md, norm, loose, shuffle, hash, pad, dayKey, addDays, fmtIv,
+// ---------- 10 коротких практик руками (вне тренажёра, бесплатно на одном ноутбуке) ----------
+const LABS10 = [
+  { id: 'l01', grp: 'Cisco Packet Tracer (бесплатно)', time: '20 мин', title: 'ARP и смена MAC на маршрутизаторе',
+    goal: 'Глазами увидеть, почему IP-адрес не меняется всю дорогу, а MAC-адрес меняется на маршрутизаторе.',
+    steps: [
+      'Собери схему: PC1 (10.1.1.10/24, шлюз 10.1.1.1) → Switch → Router (Gi0/0 = 10.1.1.1/24, Gi0/1 = 10.2.2.1/24) → Server (10.2.2.20/24, шлюз 10.2.2.1).',
+      'Переключись в режим Simulation (внизу справа), в Edit Filters оставь только ARP и ICMP.',
+      'С PC1 запусти `ping 10.2.2.20` и нажимай Capture/Forward по шагам: увидишь сначала broadcast ARP к роутеру, затем ICMP.',
+      'Кликни на пакет до роутера и после роутера (Inbound / Outbound PDU): проверь, что IP остался 10.1.1.10 → 10.2.2.20, а MAC сменился!',
+      'Закрепи: на свитче введи `show mac address-table`, на PC1 — `arp -a`.'
+    ] },
+  { id: 'l02', grp: 'Cisco Packet Tracer (бесплатно)', time: '30 мин', title: 'VLAN 10 / 20 + Trunk 802.1Q + Router-on-a-Stick + DHCP',
+    goal: 'Собрать классическую офисную сеть с нуля и увидеть, зачем нужен Trunk и маршрутизация между VLAN.',
+    steps: [
+      'Собери: PC1 (VLAN 10) и PC2 (VLAN 20) → Switch → 1 кабель на Router (Gi0/0).',
+      'На свитче создай `vlan 10` и `vlan 20`, назначь access-порты (`switchport mode access`, `switchport access vlan 10`), а на порту к роутеру включи `switchport mode trunk`.',
+      'На роутере подними Gi0/0 (`no shutdown`) и создай подынтерфейсы `Gi0/0.10` (`encapsulation dot1Q 10`, `ip address 10.10.10.1 255.255.255.0`) и `Gi0/0.20` (`10.10.20.1`).',
+      'Настрой на роутере 2 пула DHCP (`ip dhcp pool V10` / `V20` с `network` и `default-router`).',
+      'Переведи PC1 и PC2 на DHCP: оба должны получить адреса и пинговать друг друга. Проверь `show vlan brief` и `show interfaces trunk`.'
+    ] },
+  { id: 'l03', grp: 'Cisco Packet Tracer (бесплатно)', time: '30 мин', title: 'OSPF: автоматический объезд обрыва + базовый ACL',
+    goal: 'Увидеть, как динамическая маршрутизация сама чинит сеть при обрыве кабеля.',
+    steps: [
+      'Собери треугольник из 3 роутеров (R1 — R2 — R3) с подсетями `/30` между ними и двумя ПК за R1 и R2.',
+      'На всех 3 роутерах включи OSPF: `router ospf 1` → добавь свои сети командой `network <сеть> <wildcard> area 0`.',
+      'Проверь `show ip ospf neighbor` (увидеть состояние FULL) и `show ip route` (маршруты с буквой O).',
+      'Удали прямой кабель между R1 и R2 и запусти `ping` и `tracert` с ПК1 на ПК2 — трафик сам уйдёт в объезд через R3!',
+      'Бонус: добавь на R1 правило `access-list 100 deny icmp any any` + `permit ip any any`, повесь на интерфейс (`ip access-group 100 in`) и проверь, что ping заблокирован.'
+    ] },
+  { id: 'l04', grp: 'Windows и PowerShell (прямо на твоём ПК)', time: '15 мин', title: 'Разведка своей сети и проверка MTU руками',
+    goal: 'Довести базовые сетевые команды Windows до рефлекса на собственной домашней сети.',
+    steps: [
+      'Открой PowerShell и выполни `ipconfig /all` — найди глазами свой IPv4, маску, шлюз по умолчанию, DNS, DHCP-сервер и MAC-адрес.',
+      'Выполни `arp -a` (найди MAC своего роутера) и `route print -4` (найди маршрут по умолчанию `0.0.0.0`).',
+      'Проверь путь и DNS: `nslookup google.fr` и `tracert -d 8.8.8.8`.',
+      'Поймай границу MTU: `ping -f -l 1472 8.8.8.8` (пройдёт) → `ping -f -l 1473 8.8.8.8` (ошибка фрагментации: 1472 + 28 = 1500 байт!).',
+      'Проверь открытый и закрытый TCP-порт: `Test-NetConnection google.fr -Port 443` (True) и `-Port 23` (False).'
+    ] },
+  { id: 'l05', grp: 'Windows и PowerShell (прямо на твоём ПК)', time: '20 мин', title: 'PowerShell из твоего CV: ACL NTFS, -WhatIf и тот самый баг Enum',
+    goal: 'Повторить руками ключевые приёмы из стажировки ENVEA, чтобы рассказывать о них с полной уверенностью.',
+    steps: [
+      'Создай тестовую папку `New-Item C:\\Lab_CV -ItemType Directory` и файл внутри.',
+      'Потренируй «сухой прогон» (mode simulation): `New-Item C:\\Lab_CV\\demo.txt -WhatIf` — PowerShell опишет действие, но файл не создаст.',
+      'Посмотри права NTFS двумя способами: `icacls C:\\Lab_CV` и `(Get-Acl C:\\Lab_CV).Access | Format-Table IdentityReference, FileSystemRights`.',
+      'Проверь вживую баг из твоей истории ENVEA: выполни `(Get-NetFirewallRule | Select-Object -First 1).Enabled.GetType().FullName` — увидишь, что Enabled это Enum, а не Boolean!',
+      'Удали тестовую папку после практики: `Remove-Item C:\\Lab_CV -Recurse -Force`.'
+    ] },
+  { id: 'l06', grp: 'Windows и PowerShell (прямо на твоём ПК)', time: '15 мин', title: 'Заголовки писем + живые DNS-записи SPF / DMARC / MX',
+    goal: 'Научиться за 2 минуты отличать поддельное письмо (FOVI/фишинг) и читать DNS почты.',
+    steps: [
+      'Открой любое входящее письмо в Gmail/Outlook → «Показать оригинал / Afficher l’original».',
+      'Найди 4 вещи: 1) цепочку `Received:` (прочитай её снизу вверх — от отправителя к тебе), 2) `Authentication-Results:` (`spf=pass`, `dkim=pass`, `dmarc=pass`), 3) `Return-Path`, 4) `From:` и `Reply-To:`.',
+      'В PowerShell посмотри реальный SPF: `Resolve-DnsName -Type TXT google.fr` (найди строку `v=spf1 ...`).',
+      'Посмотри политику DMARC: `Resolve-DnsName -Type TXT _dmarc.google.fr` (увидишь `v=DMARC1; p=reject; rua=...`).',
+      'Посмотри почтовые серверы: `Resolve-DnsName -Type MX google.fr` (чем меньше Preference, тем выше приоритет).'
+    ] },
+  { id: 'l07', grp: 'Linux в WSL2 и Wireshark (бесплатно)', time: '20 мин', title: 'База Linux руками: сеть, права chmod 600, SSH-ключи и конвейер',
+    goal: 'Чтобы пальцы сами набирали главные команды Linux, которые спрашивают на собеседовании.',
+    steps: [
+      'Открой Ubuntu в WSL2 (если ещё не стоит: `wsl --install` в PowerShell от админа) и выполни: `ip a`, `ip r`, `ss -tulpn`, `df -h`, `du -sh ~/*`.',
+      'Потренируй права: `touch /tmp/key.pem && chmod 600 /tmp/key.pem && ls -l /tmp/key.pem` (проверь `-rw-------`).',
+      'Создай пару SSH-ключей: `ssh-keygen -t ed25519 -f /tmp/lab_ed25519 -N ""` и сравни `cat /tmp/lab_ed25519.pub` (открытый — отдаём на сервер) и `lab_ed25519` (закрытый — храним в секрете!).',
+      'Прогони классический конвейер анализа лога: `printf "10.0.0.1\\n10.0.0.2\\n10.0.0.1\\n10.0.0.1\\n" > /tmp/a.log && awk \'{print $1}\' /tmp/a.log | sort | uniq -c | sort -rn`.',
+      'Убери временные файлы: `rm -f /tmp/key.pem /tmp/lab_ed25519* /tmp/a.log`.'
+    ] },
+  { id: 'l08', grp: 'Linux в WSL2 и Wireshark (бесплатно)', time: '20 мин', title: 'Загадка «удалённого файла» (lsof +L1) + захват TCP/DNS в Wireshark',
+    goal: 'Увидеть своими глазами два классических явления из реальных интервью.',
+    steps: [
+      'В WSL2 открой 2 окна терминала. В 1-м запусти процесс, пишущий и держащий файл: `python3 -c "f=open(\'/tmp/ghost.log\',\'w\'); f.write(\'A\'*20000000); import time; time.sleep(90)"`.',
+      'Во 2-м окне удали файл `rm /tmp/ghost.log` и запусти `lsof +L1` — увидишь `/tmp/ghost.log (deleted)`, который всё ещё занимает место, пока процесс жив!',
+      'Установи/открой бесплатный Wireshark на Windows, выбери активный Wi-Fi/Ethernet интерфейс.',
+      'В строке фильтра введи `dns || tcp.flags.syn == 1`, открой любой сайт в браузере и нажми «Стоп».',
+      'Найди глазами DNS Query → DNS Response и три пакета рукопожатия: SYN → SYN-ACK → ACK!'
+    ] },
+  { id: 'l09', grp: 'Устная практика под собеседование (FR)', time: '10 мин / день', title: 'Метод Фейнмана вслух на диктофон (30–45 сек)',
+    goal: 'Перевести знания из «вроде понимаю глазами» в уверенную устную речь без ступора.',
+    steps: [
+      'Выбери 2 темы из сегодняшнего дня (например: «что такое NAT/PAT» и «как работает Kerberos в AD»).',
+      'Закрой экран, включи диктофон на телефоне (или таймер 45 сек в карточках собеседования) и объясни тему вслух за 30–45 секунд простыми словами — сначала по-русски.',
+      'Сразу повтори 2–3 главные фразы по-французски (прослушай кнопку 🔊 FR в конце модуля, если сомневаешься в произношении).',
+      'Прослушай запись 1 раз: место, где ты замялся или сказал «ну это типа...» — это точный сигнал, какой мини-блок перечитать завтра.'
+    ] },
+  { id: 'l10', grp: 'Устная практика под собеседование (FR)', time: '15 мин', title: 'Слепой тест «Пальцем по моему CV»',
+    goal: 'Гарантировать, что ни одно слово в твоём резюме не застанет тебя врасплох на собеседовании.',
+    steps: [
+      'Открой свой PDF-файл CV (Anglet или Île-de-France) и выбери наугад 5 разных технических слов (например: Windows 11 IoT, Sysprep, RODC, ElastiCache, Nagios).',
+      'На каждое слово вслух за 20 секунд скажи: 1) что это простыми словами, 2) зачем нужно, 3) честно — где ты это делал (ENVEA / проект / лаба).',
+      'Назови по памяти 5 цифр из ENVEA: 616 → 0 файлов, 5/5 приложений, 20/20 тестов, 19 скриптов, 17 минут клонирование, 5/7 EC2 без бэкапа.',
+      'Если на каком-то термине запнулся — сразу открой нужный блок в Модуле 1 «Моё CV: каждое слово и технология» и пробей его карточками.'
+    ] }
+];
+
+G.CORE = { MIN, HOUR, DAY, SHIFT, MODS, PARTS, CV_MODS, JOB_MODS, ORDER, NO, NEWMODS, TYPES, PLAN14, LABS10, esc, fmt, frOnly, md, norm, loose, shuffle, hash, pad, dayKey, addDays, fmtIv,
   ip2n, n2ip, maskOf, netOf, bcOf, v6expand, v6compress, GEN, GEN_TITLES, parseCard, parseKp, accepted, kpHit, parseTheory, assignBlocks, DEFAULTS, blank, sched };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
