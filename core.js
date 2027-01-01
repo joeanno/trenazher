@@ -95,6 +95,14 @@ function mdDiag(id) {
   if (!d) return '';
   return '<figure class="diag">' + d.svg + (d.cap ? '<figcaption>' + esc(d.cap) + '</figcaption>' : '') + '</figure>';
 }
+function mdImg(spec) {
+  const i = spec.indexOf('|');
+  const file = (i >= 0 ? spec.slice(0, i) : spec).trim();
+  const cap = i >= 0 ? spec.slice(i + 1).trim() : '';
+  if (!file) return '';
+  return '<figure class="illo"><img src="img/' + esc(file) + '" alt="' + esc(cap) + '" loading="lazy" decoding="async">' +
+    (cap ? '<figcaption>' + esc(cap) + '</figcaption>' : '') + '</figure>';
+}
 const md = s => {
   const seen = new Set();
   return String(s || '').trim().split(/\n\s*\n/).map(b => {
@@ -107,6 +115,7 @@ const md = s => {
     for (const l of b.trim().replace(/⟦([^⟧]+)⟧/g, '`$1`').split('\n').map(x => x.trim())) {
       if (l.startsWith('## ')) { flush(); out.push('<h3>' + fmt(l.slice(3)) + '</h3>'); }
       else if (l.startsWith('@svg:')) { flush(); out.push(mdDiag(l.slice(5).trim())); }
+      else if (l.startsWith('@img:')) { flush(); out.push(mdImg(l.slice(5).trim())); }
       else if (l.startsWith('|')) { if (ul || para) flush(); (tbl = tbl || []).push(l); }
       else if (l.startsWith('> ') || l.startsWith('= ')) { flush(); out.push(mdPara(l, seen)); }
       else if (l.startsWith('- ')) { if (para || tbl) flush(); (ul = ul || []).push(l.slice(2)); }
@@ -280,7 +289,7 @@ const GEN_BLK = { mask: 0, prefix: 0, wild: 0, bin: 0, dec: 0, net: 1, bc: 1, fi
 const STOP_W = new Set(['что','как','для','или','при','без','под','над','про','все','это','его','она','они','так','где','кто','чем','если','нет','или','que','les','des','une','est','pas','pour','sur','avec','dans','par','qui','plus','sont','vous','votre','the','and','for','with']);
 const tokSet = s => {
   const out = new Set();
-  const raw = norm(String(s || '').replace(/@svg:\S+/g, ' ').replace(/⟦([^⟧]+)⟧/g, ' $1 '));
+  const raw = norm(String(s || '').replace(/@svg:\S+/g, ' ').replace(/@img:[^|\n]+\|/g, ' ').replace(/⟦([^⟧]+)⟧/g, ' $1 '));
   for (const w of raw.split(/[^a-zа-я0-9.\/+-]+/i)) {
     const clean = w.replace(/^[.\/+-]+|[.\/+-]+$/g, '');
     if (clean.length < 2 || STOP_W.has(clean)) continue;

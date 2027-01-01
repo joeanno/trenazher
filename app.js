@@ -909,6 +909,16 @@ $('#th-list').addEventListener('click', e => {
 });
 $('#th-list').addEventListener('toggle', e => { const d = e.target; if (!d.matches || !d.matches('details[data-m]')) return; const m = Number(d.dataset.m); if (d.open) { OPEN_TH.add(m); if (!S.th[m] && TH[m]) { S.th[m] = Date.now(); save(); markDirty(); } } else OPEN_TH.delete(m); }, true);
 document.addEventListener('click', e => {
+  const ip = $('#imgpop');
+  if (ip && !ip.hidden) { ip.hidden = true; return; }
+  const im = e.target.closest('figure.illo img');
+  if (im && ip) {
+    $('#ip-img').src = im.src;
+    $('#ip-img').alt = im.alt || '';
+    $('#ip-cap').textContent = im.alt || '';
+    ip.hidden = false;
+    return;
+  }
   const tm = e.target.closest('button.term');
   if (tm) {
     e.preventDefault(); e.stopPropagation();
@@ -934,6 +944,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
+    const ip = $('#imgpop'); if (ip && !ip.hidden) ip.hidden = true;
     const pop = $('#termpop');
     if (pop && !pop.hidden) { pop.hidden = true; $$('button.term.on').forEach(x => x.classList.remove('on')); }
   }

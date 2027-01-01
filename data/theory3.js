@@ -54,6 +54,7 @@ FR: autorité de certification · certificat racine / intermédiaire · chaîne 
 
 ## Защита учёток
 > Главный принцип защиты M365: пароль сам по себе больше не защита — вход должен зависеть от контекста (**Conditional Access**) и надёжной **MFA**.
+@img:m22_zero_trust.jpg|Zero Trust и Entra ID Conditional Access: умная рамка проверяет личность (MFA), устройство (Intune) и риск — проверенный ноутбук проходит в M365, подозрительный блокируется
 - **MFA**: обязательна всем; админам — **устойчивая к фишингу** (**ключ FIDO2, Windows Hello for Business, passkey** — криптографически привязаны к настоящему сайту, в отличие от SMS/TOTP/push). Атака **«MFA fatigue» (prompt bombing)** — взломщик засыпает push-запросами, пока жертва не нажмёт «Одобрить»; защита — **number matching** (ввести число с экрана).
 - **Legacy authentication** (старые протоколы **POP, IMAP, SMTP AUTH, старый ActiveSync**) **не умеют MFA** — через них идёт подбор паролей, поэтому их обязательно **блокируют**.
 - **Conditional Access** (условный доступ — движок Zero Trust в Entra ID P1): правило «ЕСЛИ (пользователь, приложение, страна, риск, устройство) → ТО (MFA / совместимое устройство / блок)».

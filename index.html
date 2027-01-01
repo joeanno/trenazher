@@ -155,6 +155,12 @@ figure.diag svg .a{font:700 12px var(--f);fill:var(--acc)}
 figure.diag svg .r{font:700 12px var(--f);fill:var(--red)}
 figure.diag svg .w{font:700 12px var(--f);fill:var(--on)}
 figure.diag figcaption{margin-top:8px;font-size:13.5px;color:var(--mute);text-align:center}
+figure.illo{margin:14px 0;padding:8px 8px 10px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+figure.illo img{display:block;width:100%;max-width:680px;height:auto;margin:0 auto;border-radius:10px;cursor:zoom-in}
+figure.illo figcaption{margin-top:8px;font-size:13.5px;color:var(--mute);text-align:center}
+#imgpop{position:fixed;inset:0;background:rgba(6,10,18,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;z-index:25;cursor:zoom-out}
+#imgpop img{max-width:min(1120px,96vw);max-height:82vh;border-radius:12px;box-shadow:0 16px 48px rgba(0,0,0,.6)}
+#imgpop p{margin:0;max-width:72ch;text-align:center;color:#e5e7eb;font-size:15px;line-height:1.45}
 button.term{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;border-bottom:1.5px dotted color-mix(in srgb,var(--blue) 75%,transparent);cursor:help;display:inline;border-radius:2px}
 button.term:hover,button.term.on{background:color-mix(in srgb,var(--blue) 14%,transparent);border-bottom-style:solid;border-bottom-color:var(--blue)}
 #termpop{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(540px,calc(100vw - 24px));background:var(--card);border:1.5px solid var(--blue);border-radius:14px;padding:14px 16px;box-shadow:0 12px 32px rgba(0,0,0,.35);z-index:20}
@@ -500,6 +506,7 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
 </main>
 <div id="toast" hidden></div>
 <div id="termpop" hidden role="dialog" aria-live="polite"><div class="tp-h"><b id="tp-title"></b><button type="button" class="tp-x" id="tp-close" aria-label="Закрыть">×</button></div><p id="tp-body"></p></div>
+<div id="imgpop" hidden role="dialog" aria-label="Увеличенная иллюстрация"><img id="ip-img" alt=""><p id="ip-cap"></p></div>
 
 <script src="data/diagrams.js"></script>
 <script src="data/glossary.js"></script>
