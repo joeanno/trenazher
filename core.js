@@ -33,30 +33,89 @@ const fmt = s => {
     .replace(/\n/g, '<br>');
   return t.replace(/\u0000(\d+)\u0000/g, (_, i) => code[i]);
 };
-// Конспект модуля (data/theory*.js): блоки через пустую строку, внутри блока — построчно. «## » — подзаголовок,
-// «- » — пункт списка (каждый в одной строке), «> » — суть простыми словами, «= » — пример/по шагам,
-// абзац с «! » — ловушка, с «FR: » — французские термины, остальное — обычный абзац.
-// Код в конспекте пишется ⟦так⟧ (в шаблонных строках обратные кавычки неудобны).
-const mdPara = t => t.startsWith('! ') ? '<p class="trap">' + fmt(t.slice(2)) + '</p>'
-  : t.startsWith('FR: ') ? '<p class="fr"><b>По-французски.</b> ' + fmt(t.slice(4)) + '</p>'
-  : t.startsWith('> ') ? '<div class="gist"><b>💡 Простыми словами:</b> ' + fmt(t.slice(2)) + '</div>'
-  : t.startsWith('= ') ? '<div class="exbox"><b>📌 Пример:</b> ' + fmt(t.slice(2)) + '</div>'
-  : '<p>' + fmt(t) + '</p>';
-const md = s => String(s || '').trim().split(/\n\s*\n/).map(b => {
-  const out = []; let ul = null, para = null;
-  const flush = () => {
-    if (ul) { out.push('<ul>' + ul.map(l => '<li>' + fmt(l) + '</li>').join('') + '</ul>'); ul = null; }
-    if (para) { out.push(mdPara(para.join('\n'))); para = null; }
-  };
-  for (const l of b.trim().replace(/⟦([^⟧]+)⟧/g, '`$1`').split('\n').map(x => x.trim())) {
-    if (l.startsWith('## ')) { flush(); out.push('<h3>' + fmt(l.slice(3)) + '</h3>'); }
-    else if (l.startsWith('> ') || l.startsWith('= ')) { flush(); out.push(mdPara(l)); }
-    else if (l.startsWith('- ')) { if (para) flush(); (ul = ul || []).push(l.slice(2)); }
-    else { if (ul) flush(); (para = para || []).push(l); }
-  }
-  flush();
-  return out.join('');
-}).join('');
+// Конспект модуля (data/theory*.js): блоки через пустую строку, внутри блока — построчно. «## » подзаголовок,
+// «- » пункт списка, «> » простыми словами, «= » пример, «| ... |» таблица, «@svg:id» схема из data/diagrams.js,
+// «! » ловушка, «FR: » французские термины. Код пишется ⟦так⟧. Термины из data/glossary.js подсвечиваются автоматически.
+let termRe = null, termMap = null;
+function initTerms() {
+  const g = globalThis.TG;
+  if (!g || termRe) return;
+  termMap = {};
+  const keys = Object.keys(g).sort((a, b) => b.length - a.length);
+  const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pat = keys.map(k => {
+    termMap[k.toLowerCase()] = k;
+    // Обычные слова (5+ букв без множественных заглавных, например Broadcast, Trunk, Firewall)
+    // и словосочетания (Zero Trust, Reverse proxy) ищем независимо от заглавной первой буквы;
+    // аббревиатуры (OU, AD, CA, ARP, MAC, TCP...) — строго с учётом регистра, чтобы не цеплять французское «ou».
+    if (/^[A-Z][a-z]{2,}$/.test(k)) {
+      const f = k[0];
+      return '[' + f + f.toLowerCase() + ']' + escRe(k.slice(1));
+    }
+    if (k.includes(' ') && !/[A-Z]{2}/.test(k)) {
+      return k.split(' ').map(w => /^[A-Z][a-z]{2,}$/.test(w) ? '[' + w[0] + w[0].toLowerCase() + ']' + escRe(w.slice(1)) : escRe(w)).join(' ');
+    }
+    return escRe(k);
+  });
+  termRe = new RegExp('(^|[^A-Za-zА-Яа-яЁё0-9_&])(' + pat.join('|') + ')(?=$|[^A-Za-zА-Яа-яЁё0-9_])', 'g');
+}
+function linkTerms(html, seen) {
+  initTerms();
+  if (!termRe) return html;
+  const parts = html.split(/(<code[\s\S]*?<\/code>|<[^>]+>)/g);
+  return parts.map(p => {
+    if (!p || p[0] === '<') return p;
+    return p.replace(termRe, (m, pre, word) => {
+      const k = termMap[word.toLowerCase()];
+      if (!k || seen.has(k)) return m;
+      seen.add(k);
+      return pre + '<button type="button" class="term" data-term="' + esc(k) + '" title="' + esc(globalThis.TG[k]) + '">' + word + '</button>';
+    }).replace(/<\/button>-(?=[А-Яа-яЁёA-Za-z0-9])/g, '</button>&#8209;');
+  }).join('');
+}
+const mdPara = (t, seen) => {
+  if (t.startsWith('! ')) return '<p class="trap">' + linkTerms(fmt(t.slice(2)), seen) + '</p>';
+  if (t.startsWith('FR: ')) return '<p class="fr"><b>По-французски.</b> ' + fmt(t.slice(4)) + '</p>';
+  if (t.startsWith('> ')) return '<div class="gist"><b>💡 Простыми словами:</b> ' + linkTerms(fmt(t.slice(2)), seen) + '</div>';
+  if (t.startsWith('= ')) return '<div class="exbox"><b>📌 Пример:</b> ' + linkTerms(fmt(t.slice(2)), seen) + '</div>';
+  return '<p>' + linkTerms(fmt(t), seen) + '</p>';
+};
+function mdTable(lines, seen) {
+  const rows = lines.map(l => l.replace(/^\||\|$/g, '').split('|').map(c => c.trim()))
+    .filter(r => !r.every(c => /^:?-{2,}:?$/.test(c)));
+  if (!rows.length) return '';
+  const head = '<thead><tr>' + rows[0].map(c => '<th>' + linkTerms(fmt(c), seen) + '</th>').join('') + '</tr></thead>';
+  const body = rows.slice(1).length
+    ? '<tbody>' + rows.slice(1).map(r => '<tr>' + r.map(c => '<td>' + linkTerms(fmt(c), seen) + '</td>').join('') + '</tr>').join('') + '</tbody>'
+    : '';
+  return '<div class="tscroll"><table class="tgrid">' + head + body + '</table></div>';
+}
+function mdDiag(id) {
+  const d = globalThis.TD && globalThis.TD[id];
+  if (!d) return '';
+  return '<figure class="diag">' + d.svg + (d.cap ? '<figcaption>' + esc(d.cap) + '</figcaption>' : '') + '</figure>';
+}
+const md = s => {
+  const seen = new Set();
+  return String(s || '').trim().split(/\n\s*\n/).map(b => {
+    const out = []; let ul = null, para = null, tbl = null;
+    const flush = () => {
+      if (ul) { out.push('<ul>' + ul.map(l => '<li>' + linkTerms(fmt(l), seen) + '</li>').join('') + '</ul>'); ul = null; }
+      if (tbl) { out.push(mdTable(tbl, seen)); tbl = null; }
+      if (para) { out.push(mdPara(para.join('\n'), seen)); para = null; }
+    };
+    for (const l of b.trim().replace(/⟦([^⟧]+)⟧/g, '`$1`').split('\n').map(x => x.trim())) {
+      if (l.startsWith('## ')) { flush(); out.push('<h3>' + fmt(l.slice(3)) + '</h3>'); }
+      else if (l.startsWith('@svg:')) { flush(); out.push(mdDiag(l.slice(5).trim())); }
+      else if (l.startsWith('|')) { if (ul || para) flush(); (tbl = tbl || []).push(l); }
+      else if (l.startsWith('> ') || l.startsWith('= ')) { flush(); out.push(mdPara(l, seen)); }
+      else if (l.startsWith('- ')) { if (para || tbl) flush(); (ul = ul || []).push(l.slice(2)); }
+      else { if (ul || tbl) flush(); (para = para || []).push(l); }
+    }
+    flush();
+    return out.join('');
+  }).join('');
+};
 // Сравнение без регистра и без диакритики: «sécurité» = «securite», ё = е; типографский апостроф = обычный.
 const norm = s => String(s == null ? '' : s).toLowerCase().replace(/ё/g, 'е').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   .replace(/œ/g, 'oe').replace(/[’`]/g, "'").replace(/[\u00a0\s]+/g, ' ')
@@ -221,7 +280,7 @@ const GEN_BLK = { mask: 0, prefix: 0, wild: 0, bin: 0, dec: 0, net: 1, bc: 1, fi
 const STOP_W = new Set(['что','как','для','или','при','без','под','над','про','все','это','его','она','они','так','где','кто','чем','если','нет','или','que','les','des','une','est','pas','pour','sur','avec','dans','par','qui','plus','sont','vous','votre','the','and','for','with']);
 const tokSet = s => {
   const out = new Set();
-  const raw = norm(String(s || '').replace(/⟦([^⟧]+)⟧/g, ' $1 '));
+  const raw = norm(String(s || '').replace(/@svg:\S+/g, ' ').replace(/⟦([^⟧]+)⟧/g, ' $1 '));
   for (const w of raw.split(/[^a-zа-я0-9.\/+-]+/i)) {
     const clean = w.replace(/^[.\/+-]+|[.\/+-]+$/g, '');
     if (clean.length < 2 || STOP_W.has(clean)) continue;

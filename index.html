@@ -129,15 +129,39 @@ textarea{width:100%;font-size:17px;padding:12px 14px;border-radius:12px;border:1
 #wait{max-width:860px}
 .wl{font:700 48px/1 var(--f);color:var(--ink);margin:8px 0}
 /* теория */
-.theory{max-width:76ch}
-.theory h3{margin:20px 0 6px;font-size:17px}
-.theory p{margin:8px 0}
-.theory ul{margin:6px 0;padding-left:22px}
-.theory li{margin:5px 0}
-.trap{border-left:3px solid var(--red);padding:8px 14px;background:color-mix(in srgb,var(--red) 6%,var(--card));border-radius:0 8px 8px 0}
-.fr{border-left:3px solid var(--blue);padding:8px 14px;background:color-mix(in srgb,var(--blue) 6%,var(--card));border-radius:0 8px 8px 0}
-.gist{border-left:3px solid var(--ok);padding:9px 14px;margin:8px 0 10px;background:color-mix(in srgb,var(--ok) 7%,var(--card));border-radius:0 8px 8px 0;font-size:15.5px;line-height:1.55}
-.exbox{border-left:3px solid var(--acc);padding:9px 14px;margin:10px 0 8px;background:color-mix(in srgb,var(--acc) 7%,var(--card));border-radius:0 8px 8px 0;font-size:15px;line-height:1.55}
+.theory{max-width:78ch;line-height:1.65}
+.theory h3{margin:22px 0 8px;font-size:17.5px;letter-spacing:-.01em}
+.theory p{margin:9px 0}
+.theory ul{margin:8px 0 12px;padding-left:20px}
+.theory li{margin:7px 0;padding-left:2px}
+.theory em{font-style:italic;color:var(--ink)}
+.trap{border-left:3px solid var(--red);padding:10px 14px;margin:12px 0;background:color-mix(in srgb,var(--red) 6%,var(--card));border-radius:0 10px 10px 0}
+.fr{border-left:3px solid var(--blue);padding:10px 14px;margin:12px 0;background:color-mix(in srgb,var(--blue) 6%,var(--card));border-radius:0 10px 10px 0;font-size:15px}
+.gist{border-left:3px solid var(--ok);padding:11px 15px;margin:10px 0 12px;background:color-mix(in srgb,var(--ok) 8%,var(--card));border-radius:0 10px 10px 0;font-size:15.5px;line-height:1.58}
+.exbox{border-left:3px solid var(--acc);padding:11px 15px;margin:12px 0;background:color-mix(in srgb,var(--acc) 8%,var(--card));border-radius:0 10px 10px 0;font-size:15px;line-height:1.58}
+.tscroll{overflow-x:auto;margin:12px 0;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table.tgrid{width:100%;border-collapse:collapse;font-size:14.5px;line-height:1.45;margin:0}
+table.tgrid th{background:var(--soft);color:var(--ink);font-weight:600;padding:8px 11px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.tgrid td{padding:8px 11px;border-bottom:1px solid var(--line);vertical-align:top}
+table.tgrid tr:last-child td{border-bottom:0}
+table.tgrid tbody tr:nth-child(even){background:color-mix(in srgb,var(--soft) 45%,var(--card))}
+figure.diag{margin:14px 0;padding:12px 12px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+figure.diag svg{display:block;width:100%;height:auto;max-width:680px;margin:0 auto}
+figure.diag svg .t{font:600 12.5px var(--f);fill:var(--ink)}
+figure.diag svg .s{font:500 11.2px var(--f);fill:var(--mute)}
+figure.diag svg .b{font:700 12px var(--f);fill:var(--blue)}
+figure.diag svg .g{font:700 12px var(--f);fill:var(--ok)}
+figure.diag svg .a{font:700 12px var(--f);fill:var(--acc)}
+figure.diag svg .r{font:700 12px var(--f);fill:var(--red)}
+figure.diag svg .w{font:700 12px var(--f);fill:var(--on)}
+figure.diag figcaption{margin-top:8px;font-size:13.5px;color:var(--mute);text-align:center}
+button.term{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;border-bottom:1.5px dotted color-mix(in srgb,var(--blue) 75%,transparent);cursor:help;display:inline;border-radius:2px}
+button.term:hover,button.term.on{background:color-mix(in srgb,var(--blue) 14%,transparent);border-bottom-style:solid;border-bottom-color:var(--blue)}
+#termpop{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(540px,calc(100vw - 24px));background:var(--card);border:1.5px solid var(--blue);border-radius:14px;padding:14px 16px;box-shadow:0 12px 32px rgba(0,0,0,.35);z-index:20}
+#termpop .tp-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
+#termpop .tp-h b{font-size:16px;color:var(--blue)}
+#termpop .tp-x{background:var(--soft);border:0;border-radius:8px;width:30px;height:30px;font-size:18px;line-height:1;color:var(--mute)}
+#termpop p{margin:0;font-size:15px;line-height:1.5;color:var(--ink)}
 #theory h2{font-size:clamp(24px,3vw,30px);margin-bottom:4px}
 .bsteps{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 16px}
 .bstep{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:13px;min-height:36px;color:var(--mute)}
@@ -299,7 +323,7 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
       <div class="bsteps" id="t-steps" hidden></div>
       <div class="theory" id="t-body"></div>
       <div class="btns"><button class="act" id="t-go">Понятно, к карточкам</button><button class="ghost" id="t-full" hidden>Показать весь модуль</button></div>
-      <p class="small mute">Enter — перейти к карточкам. Теория этого блока всегда под рукой прямо внутри каждой карточки.</p>
+      <p class="small mute">Enter — перейти к карточкам. Подчёркнутые пунктиром термины кликабельны: нажми на любой, чтобы увидеть простое объяснение.</p>
     </article>
     <article class="card" id="blk-done" hidden>
       <div class="meta"><span id="bd-mod"></span><span>Блок пройден</span></div>
@@ -475,7 +499,10 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
 </section>
 </main>
 <div id="toast" hidden></div>
+<div id="termpop" hidden role="dialog" aria-live="polite"><div class="tp-h"><b id="tp-title"></b><button type="button" class="tp-x" id="tp-close" aria-label="Закрыть">×</button></div><p id="tp-body"></p></div>
 
+<script src="data/diagrams.js"></script>
+<script src="data/glossary.js"></script>
 <script src="core.js"></script>
 <script src="data/m01.js"></script>
 <script src="data/m02.js"></script>

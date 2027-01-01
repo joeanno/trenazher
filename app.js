@@ -909,9 +909,34 @@ $('#th-list').addEventListener('click', e => {
 });
 $('#th-list').addEventListener('toggle', e => { const d = e.target; if (!d.matches || !d.matches('details[data-m]')) return; const m = Number(d.dataset.m); if (d.open) { OPEN_TH.add(m); if (!S.th[m] && TH[m]) { S.th[m] = Date.now(); save(); markDirty(); } } else OPEN_TH.delete(m); }, true);
 document.addEventListener('click', e => {
+  const tm = e.target.closest('button.term');
+  if (tm) {
+    e.preventDefault(); e.stopPropagation();
+    const k = tm.dataset.term, def = globalThis.TG && globalThis.TG[k];
+    if (!def) return;
+    const pop = $('#termpop'), same = !pop.hidden && pop.dataset.cur === k;
+    $$('button.term.on').forEach(x => x.classList.remove('on'));
+    if (same) { pop.hidden = true; return; }
+    tm.classList.add('on');
+    pop.dataset.cur = k;
+    $('#tp-title').textContent = k;
+    $('#tp-body').textContent = def;
+    pop.hidden = false;
+    return;
+  }
+  const pop = $('#termpop');
+  if (pop && !pop.hidden && (!pop.contains(e.target) || e.target.closest('#tp-close'))) {
+    pop.hidden = true; $$('button.term.on').forEach(x => x.classList.remove('on'));
+  }
   const b = e.target.closest('[data-th]'); if (!b) return;
   const m = Number(b.dataset.th); if (!TH[m]) return;
   if (SES && !SES.ended && !$('#study').hidden && !$('#card').hidden) openTheory(m); else showTheoryIn(m);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    const pop = $('#termpop');
+    if (pop && !pop.hidden) { pop.hidden = true; $$('button.term.on').forEach(x => x.classList.remove('on')); }
+  }
 });
 $('#sum-more').onclick = () => { const m = SES ? SES.mode : 'srs'; SES = null; startSession(m, 10); };
 $('#sum-home').onclick = () => { SES = null; showHome(); };
