@@ -233,6 +233,27 @@ details.inline-th.fb-th{margin:12px 0 4px;background:var(--card)}
 .lab-det summary::-webkit-details-marker{display:none}
 .lab-det ol{margin:6px 0 0;padding-left:20px;font-size:14.5px;line-height:1.55}
 .lab-det li{margin:5px 0}
+/* За 5 мин до звонка + Экзамен 15 мин */
+.ch-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:14px 0}
+.ch-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.ch-card h2{font-size:17.5px;margin:0 0 10px}
+.ch-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0 0}
+.ch-num{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.ch-num b{display:block;font-size:20px;color:var(--blue);line-height:1.15;margin-bottom:3px}
+.ch-num span{font-size:13.5px;color:var(--mute);line-height:1.35;display:block}
+.ch-qa{border-top:1px solid var(--line);padding:10px 0}
+.ch-qa:first-of-type{border-top:0;padding-top:2px}
+.ch-qa>b{display:block;font-size:15px;margin-bottom:4px}
+.ch-qa p{margin:4px 0 0;font-size:14.5px;line-height:1.5}
+.ch-qa .frq{color:var(--ink);font-style:italic;margin:5px 0 2px}
+#v-cheat table.tgrid td code{white-space:nowrap}
+.ex-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.ex-bar .bprog{flex:1;min-width:160px;margin:0}
+.ex-score{font:700 clamp(34px,5vw,48px)/1 var(--f);margin:6px 0}
+.ex-score.hi{color:var(--ok)}.ex-score.mid{color:var(--acc)}.ex-score.lo{color:var(--red)}
+.ex-zones{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:14px 0}
+.ex-z{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--soft);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14.5px}
+.ex-z.ok{border-color:color-mix(in srgb,var(--ok) 55%,var(--line))}.ex-z.bad{border-color:color-mix(in srgb,var(--red) 55%,var(--line))}
 .bprog{height:6px;border-radius:4px;background:var(--line);overflow:hidden;margin:8px 0 4px}
 .bprog i{display:block;height:100%;background:var(--blue);transition:width .2s}
 details.tmod{border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--card)}
@@ -295,6 +316,7 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
     <a href="#train" class="on">Тренировка</a>
     <a href="#theory">Курс и теория</a>
     <a href="#plan">План (14 дн)</a>
+    <a href="#cheat">⚡ До звонка</a>
     <a href="#progress">Прогресс</a>
     <a href="#cards">Карточки</a>
     <a href="#prefs">Настройки</a>
@@ -319,7 +341,7 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
           <span class="small mute" style="display:block">Разбор всех технологий и строк твоего резюме (ENVEA, Sysprep, RODC, Stormshield, AWS, M365, VMware, Nagios, Rsyslog, Ansible, GLPI) + личные ответы RH по-французски.</span>
           <div class="bprog" id="cv-prog"><i style="width:0%"></i></div>
           <span class="small mute" id="cv-note"></span>
-          <div class="btns"><button class="act" id="cv-go" style="min-height:44px;padding:9px 16px;font-size:15px">Учить моё CV →</button><button class="ghost" id="cv-open" style="min-height:44px;padding:8px 14px;font-size:14px">Открыть конспект по CV</button></div>
+          <div class="btns"><button class="act" id="cv-go" style="min-height:44px;padding:9px 16px;font-size:15px">Учить моё CV →</button><button class="ghost" id="cv-open" style="min-height:44px;padding:8px 14px;font-size:14px">Открыть конспект по CV</button><a href="#cheat" class="ghost" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit;min-height:44px;padding:8px 14px;font-size:14px">⚡ За 5 мин до звонка</a></div>
         </div>
         <div class="cur" id="cur" hidden>
           <span class="k">Следующий шаг по плану</span>
@@ -333,7 +355,7 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
           <button class="chip" data-len="10">10 мин</button><button class="chip" data-len="20">20 мин</button><button class="chip" data-len="30">30 мин</button><button class="chip" data-len="45">45 мин</button><button class="chip" data-len="60">1 час</button><button class="chip" data-len="0">без лимита</button>
         </div>
         <div class="row" id="modes"><b>Режим</b>
-          <button class="chip" data-mode="lesson">Урок: теория → карточки</button><button class="chip" data-mode="srs">Повторение (SM-2)</button><button class="chip" data-mode="cases">🛠 Кейсы N2</button><button class="chip" data-mode="blitz">⌨️ Команды и порты</button><button class="chip" data-mode="subnet">Подсети</button><button class="chip" data-mode="oral">Собеседование</button><button class="chip" data-mode="weak">Слабые места</button>
+          <button class="chip" data-mode="lesson">Урок: теория → карточки</button><button class="chip" data-mode="srs">Повторение (SM-2)</button><button class="chip" data-mode="exam">🏆 Экзамен (15 мин)</button><button class="chip" data-mode="cases">🛠 Кейсы N2</button><button class="chip" data-mode="blitz">⌨️ Команды и порты</button><button class="chip" data-mode="subnet">Подсети</button><button class="chip" data-mode="oral">Собеседование</button><button class="chip" data-mode="weak">Слабые места</button>
         </div>
         <p class="mute small" id="mode-note"></p>
         <details class="mods"><summary id="mods-sum">Модули</summary>
@@ -404,6 +426,24 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
       <div id="bl-fb" class="fb" hidden></div>
       <div class="btns" id="bl-next-row" hidden><button class="act" id="bl-next">Дальше →</button></div>
     </article>
+    <article class="card" id="exam-box" hidden>
+      <div class="meta"><span>🏆 Пробное интервью (15 мин · без подсказок)</span><span id="ex-zone"></span><span id="ex-num"></span></div>
+      <div class="ex-bar"><div class="bprog" id="ex-prog"><i style="width:0%"></i></div><span class="small mute" id="ex-score-live">0/0</span></div>
+      <div id="ex-body"></div>
+      <div id="ex-fb" class="fb" hidden></div>
+      <div class="btns" id="ex-next-row" hidden><button class="act" id="ex-next">Следующий вопрос →</button></div>
+    </article>
+    <article class="card" id="exam-sum" hidden>
+      <div class="meta"><span>🏆 Итог пробного интервью</span><span id="exs-time"></span></div>
+      <div class="ex-score" id="exs-pct">0%</div>
+      <h2 id="exs-verdict"></h2>
+      <p class="mute" id="exs-note"></p>
+      <h3 style="margin-top:16px">Разбор по зонам</h3>
+      <div class="ex-zones" id="exs-zones"></div>
+      <h3 style="margin-top:18px" id="exs-wh">Ошибки и пробелы</h3>
+      <ol class="wrong-list" id="exs-wrong"></ol>
+      <div class="btns"><button class="act" id="exs-fix" hidden>Добить слабую тему →</button><button class="ghost" id="exs-again">Новый вариант экзамена</button><button class="ghost" id="exs-home">На главную</button></div>
+    </article>
     <div id="wait" class="panel" hidden>
       <h2>Ждём возврата карточек</h2>
       <p class="mute">Карточки, на которых ты ошибся, вернутся через:</p>
@@ -468,6 +508,124 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
     <div class="bprog" id="lb-prog" style="margin:0 0 14px"><i style="width:0%;background:var(--ok)"></i></div>
     <div id="lb-list"></div>
   </div>
+</section>
+
+<section id="v-cheat" hidden>
+  <h1>⚡ За 5 минут до звонка</h1>
+  <p class="mute" style="max-width:74ch">Антипаника перед созвоном с рекрутером или техлидом: один экран — без поиска по 31 модулю. Прочитай презентацию вслух 1 раз, пробеги 6 цифр ENVEA и выбери 2 вопроса работодателю.</p>
+
+  <div class="ch-card" style="margin:14px 0;border-color:color-mix(in srgb,var(--blue) 45%,var(--line))">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+      <h2 style="margin:0">1. Презентация на 60 секунд (« Présentez-vous »)</h2>
+      <button type="button" class="spk" data-spk="Bonjour, je m'appelle Georges Gulua. J'ai commencé dans l'informatique comme technicien support chez un fournisseur d'accès à Internet, puis j'ai travaillé un an comme développeur backend Python. Ensuite, je me suis orienté vers l'administration et la sécurité des infrastructures. En 2026, j'ai suivi la formation d'Administrateur d'Infrastructures Sécurisées de niveau bac+3, avec un stage de douze semaines chez ENVEA. J'y ai sécurisé des PC industriels Windows 11 IoT en passant d'un compte administrateur à un compte standard dans un contexte NIS2, et j'ai automatisé le déploiement avec PowerShell, Sysprep et Clonezilla. Aujourd'hui, je cherche un poste d'administrateur systèmes et réseaux pour apporter de la rigueur sur l'infrastructure et la sécurité.">🔊 Прослушать FR</button>
+    </div>
+    <p style="margin:6px 0;font-size:15.5px;line-height:1.6">« Bonjour, je m'appelle Georges Gulua. J'ai commencé dans l'informatique comme technicien support chez un fournisseur d'accès à Internet, puis j'ai travaillé un an comme développeur backend Python. Ensuite, je me suis orienté vers l'administration et la sécurité des infrastructures. En 2026, j'ai suivi la formation d'Administrateur d'Infrastructures Sécurisées de niveau bac+3, avec un stage de douze semaines chez ENVEA. J'y ai sécurisé des PC industriels Windows 11 IoT en passant d'un compte administrateur à un compte standard dans un contexte NIS2, et j'ai automatisé le déploiement avec PowerShell, Sysprep et Clonezilla. Aujourd'hui, je cherche un poste d'administrateur systèmes et réseaux pour apporter de la rigueur sur l'infrastructure et la sécurité. »</p>
+    <p class="small mute" style="margin:6px 0 0">Ритм: говори спокойно, не спеши, держи паузы. Правило на любой вопрос: <b>прямой ответ → 1 конкретный пример → стоп (30–40 сек)</b>.</p>
+  </div>
+
+  <div class="ch-card" style="margin:14px 0">
+    <h2>2. Твои 6 цифр из ENVEA (знать на зубок)</h2>
+    <div class="ch-nums">
+      <div class="ch-num"><b>616 → 0</b><span>изменяемых .exe/.dll для оператора (ACL NTFS)</span></div>
+      <div class="ch-num"><b>5 / 5</b><span>приложений работают под обычным юзером + UAC</span></div>
+      <div class="ch-num"><b>20 / 20</b><span>тестов приёмки (recette) после фикса manifest + SCM</span></div>
+      <div class="ch-num"><b>19</b><span>идемпотентных скриптов PowerShell (mode simulation + тесты)</span></div>
+      <div class="ch-num"><b>17 мин</b><span>клонирование готового ПК (Sysprep + Clonezilla) + 3 гайда</span></div>
+      <div class="ch-num"><b>5 / 7 EC2</b><span>без валидного бэкапа нашёл сам + алерты CloudWatch (&lt;4 $/мес)</span></div>
+    </div>
+  </div>
+
+  <div class="ch-grid">
+    <div class="ch-card">
+      <h2>3. Ответы на 4 «неудобных» вопроса RH</h2>
+      <div class="ch-qa">
+        <b>« Дырка » 2019–2022 и 2024–2025</b>
+        <button type="button" class="spk" data-spk="De 2019 à 2023, j'ai fait un bachelor hors informatique, c'est pour cela qu'il n'est pas sur le CV, puis je suis revenu à l'IT chez INTEK. En 2024 et 2025, je me suis installé en France, j'ai appris le français intensivement et travaillé avant d'intégrer la formation AIS.">🔊 FR</button>
+        <p class="frq">« De 2019 à 2023, j'ai fait un bachelor hors informatique, puis je suis revenu à l'IT chez INTEK. En 2024–2025 : installation en France, français intensif et travail avant la formation AIS. »</p>
+        <p class="small mute">Спокойно в 2 фразы, без оправданий.</p>
+      </div>
+      <div class="ch-qa">
+        <b>Почему ушёл из Python-разработки в админы?</b>
+        <button type="button" class="spk" data-spk="Mon premier métier était déjà le support. En développement, je voulais comprendre tout ce qui fait tourner le code : serveurs, réseau, droits et sécurité. Mon passé dev est un atout : chez ENVEA, lire le code m'a permis de trouver la vraie cause du blocage.">🔊 FR</button>
+        <p class="frq">« Mon premier métier était le support. Je voulais voir tout ce qui fait tourner le code : serveurs, réseau, droits et sécurité. Mon passé dev m'a aidé chez ENVEA à lire le code et automatiser. »</p>
+        <p class="small mute">Показывай опыт кода как преимущество.</p>
+      </div>
+      <div class="ch-qa">
+        <b>Почему ENVEA не взяла после стажировки?</b>
+        <button type="button" class="spk" data-spk="Il n'y avait pas de poste ouvert à la fin du stage pour des raisons de budget. Mon tuteur était très satisfait, j'ai son attestation, et il m'a proposé de reprendre contact début 2027.">🔊 FR</button>
+        <p class="frq">« Pas de poste ouvert pour raisons de budget. Mon tuteur était satisfait, j'ai son attestation, et il m'a proposé de reprendre contact début 2027. »</p>
+        <p class="small mute">Факт + аттестация, без негатива.</p>
+      </div>
+      <div class="ch-qa">
+        <b>Зарплата, доступность и Permis B</b>
+        <button type="button" class="spk" data-spk="Je suis disponible immédiatement. Mes prétentions se situent entre 31 et 38 mille euros brut annuel selon le périmètre et les avantages. Concernant le permis B, il est en cours, et je suis très autonome en transports en commun.">🔊 FR</button>
+        <p class="frq">« Disponible immédiatement · <b>31–38 k€ brut annuel</b> selon le périmètre · Permis B en cours, autonome en transports (point de chute à Paris si besoin). »</p>
+      </div>
+    </div>
+
+    <div class="ch-card">
+      <h2>4. 5 сильных вопросов работодателю в конце (выбери 2–3)</h2>
+      <div class="ch-qa">
+        <b>1. Про первые 90 дней и ожидания</b>
+        <button type="button" class="spk" data-spk="À quoi ressembleront les trois premiers mois sur le poste, et qu'est-ce qui fera que vous serez satisfait de mon travail au bout de six mois ?">🔊 FR</button>
+        <p class="frq">« À quoi ressembleront les trois premiers mois sur le poste, et qu'est-ce qui fera que vous serez satisfait au bout de six mois ? »</p>
+        <p class="small mute">Показывает нацеленность на результат.</p>
+      </div>
+      <div class="ch-qa">
+        <b>2. Про стек и главные приоритеты</b>
+        <button type="button" class="spk" data-spk="Quel est aujourd'hui votre environnement principal, Active Directory, Microsoft 365, virtualisation, et quels sont vos grands projets pour cette année ?">🔊 FR</button>
+        <p class="frq">« Quel est votre environnement principal (AD, M365, virtualisation) et quels sont vos grands projets cette année ? »</p>
+        <p class="small mute">Узнаешь реальный стек до 2-го этапа.</p>
+      </div>
+      <div class="ch-qa">
+        <b>3. Про команду и эскалацию (N1/N2/N3)</b>
+        <button type="button" class="spk" data-spk="Comment est organisée l'équipe informatique et comment se répartissent les tâches entre le support quotidien et les projets d'infrastructure ?">🔊 FR</button>
+        <p class="frq">« Comment est organisée l'équipe IT et quelle est la part entre support quotidien et projets d'infrastructure ? »</p>
+        <p class="small mute">Поймёшь реальный баланс тикетов и роста.</p>
+      </div>
+      <div class="ch-qa">
+        <b>4. Про безопасность и NIS2 / бэкапы</b>
+        <button type="button" class="spk" data-spk="Avez-vous déjà des chantiers en cours autour du durcissement, de l'authentification MFA ou de NIS2 ?">🔊 FR</button>
+        <p class="frq">« Avez-vous des chantiers en cours autour du durcissement, du MFA ou de NIS2 ? »</p>
+        <p class="small mute">Возвращает разговор к твоему козырю ENVEA.</p>
+      </div>
+      <div class="ch-qa">
+        <b>5. Про следующие шаги процесса</b>
+        <button type="button" class="spk" data-spk="Quelles sont les prochaines étapes du processus de recrutement et sous quel délai puis-je espérer un retour ?">🔊 FR</button>
+        <p class="frq">« Quelles sont les prochaines étapes du processus et sous quel délai puis-je espérer un retour ? »</p>
+        <p class="small mute">Уверенное завершение интервью.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="ch-card" style="margin:14px 0">
+    <h2>5. Микро-шпаргалка: 12 портов · 6 команд · 5 Event ID</h2>
+    <div class="ch-grid" style="margin:8px 0 0">
+      <div>
+        <h3>12 главных портов</h3>
+        <div class="tscroll"><table class="tgrid">
+          <tbody>
+            <tr><td><code>22</code></td><td>SSH / SFTP (TCP)</td><td><code>389/636</code></td><td>LDAP / LDAPS</td></tr>
+            <tr><td><code>25/587</code></td><td>SMTP (сервер/клиент)</td><td><code>443</code></td><td>HTTPS / VPN SSL</td></tr>
+            <tr><td><code>53</code></td><td>DNS (UDP + TCP)</td><td><code>445</code></td><td>SMB (шары Win)</td></tr>
+            <tr><td><code>67/68</code></td><td>DHCP (серв/кл UDP)</td><td><code>514/6514</code></td><td>Syslog / TLS</td></tr>
+            <tr><td><code>88</code></td><td>Kerberos (AD)</td><td><code>993</code></td><td>IMAPS</td></tr>
+            <tr><td><code>123</code></td><td>NTP (UDP время)</td><td><code>3389</code></td><td>RDP (TCP)</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+      <div>
+        <h3>6 главных команд и 5 Event ID</h3>
+        <ul class="small" style="margin:4px 0 0;padding-left:18px;line-height:1.6">
+          <li><b>Windows:</b> <code>ipconfig /all</code> · <code>gpresult /r</code> · <code>netdom query fsmo</code> · <code>Get-InboxRule</code></li>
+          <li><b>Linux:</b> <code>ip a</code> · <code>ss -tulpn</code> · <code>systemctl status</code> · <code>journalctl -u</code> · <code>lsof +L1</code></li>
+          <li><b>Cisco:</b> <code>show ip int br</code> · <code>show vlan br</code> · <code>show int trunk</code> · <code>show ip route</code></li>
+          <li><b>Event ID:</b> <code>4624/4625</code> (вход ОК/ошибка) · <code>4740</code> (блок на PDC) · <code>4688</code> (процесс) · <code>7045</code> (новая служба) · <code>1102</code> (очистка лога!)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="btns"><button class="act" id="ch-exam">🏆 Прогнать экзамен 15 мин →</button><a href="#train" class="ghost" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit">← На главную</a></div>
 </section>
 
 <section id="v-progress" hidden>

@@ -103,9 +103,9 @@ function toggleOralTimer() {
     if (OLEFT <= 0) { stopOralTimer(); if (b) b.textContent = '↺ Ещё 45 сек'; }
   }, 1000);
 }
-const STUDY_PANES = ['card', 'theory', 'blk-done', 'case-box', 'blitz-box', 'wait'];
+const STUDY_PANES = ['card', 'theory', 'blk-done', 'case-box', 'blitz-box', 'exam-box', 'exam-sum', 'wait'];
 function showStudyPane(id) {
-  if (id !== 'card') stopOralTimer();
+  if (id !== 'card' && id !== 'exam-box') stopOralTimer();
   for (const x of STUDY_PANES) { const el = $('#' + x); if (el) el.hidden = x !== id; }
 }
 
@@ -162,7 +162,7 @@ function nextBlockAfter(m, blkIdx) {
 }
 
 // ---------- навигация ----------
-const VIEWS = ['train', 'theory', 'plan', 'progress', 'cards', 'prefs', 'howto'];
+const VIEWS = ['train', 'theory', 'plan', 'cheat', 'progress', 'cards', 'prefs', 'howto'];
 function route() {
   const h = location.hash.slice(1), v = VIEWS.includes(h) ? h : 'train';
   stopSpeak();
@@ -220,6 +220,7 @@ const colBars = (arr, labels) => { const mx = Math.max(1, ...arr); return arr.ma
 const MODE_NOTE = {
   lesson: 'Пошаговое обучение: короткий блок теории (1–2 мин) → сразу карточки ровно по нему → следующий блок. Теория встроена в каждую карточку, а ответы идут в общий прогресс.',
   srs: 'Интервальное повторение (SM-2): возвращает изученное в нужный день + добавляет новые карточки. Ошибки возвращаются в этой же сессии.',
+  exam: 'Симулятор технического интервью (10 вопросов за 15 минут без подсказок): 2 CV/RH, 1 подсеть, 2 блица, 1 тикет N2 и 4 вопроса по сетям/AD/Linux/M365. В конце — вердикт по зонам.',
   cases: 'Интерактивный симулятор 16 реальных тикетов поддержки N2: выбираешь команду диагностики → смотришь вывод терминала → ставишь диагноз и чинишь.',
   blitz: 'Быстрый тренажёр рефлексов (5 мин в день): 16 главных портов, команды Windows/PowerShell, Linux, Cisco IOS и Windows Event ID.',
   subnet: 'Бесконечные задачи на подсети, маски и IPv6. Каждая задача — с новыми числами.',
@@ -264,7 +265,7 @@ function showHome() {
     $('#cur-th').dataset.th = tgt.m; $('#cur-th').hidden = !TH[tgt.m];
   }
   const len = UI.len ? ' · ' + lenLabel(UI.len) : '';
-  $('#go').textContent = { lesson: 'Начать урок (теория → карточки)', srs: 'Повторение (SM-2)', cases: 'Открыть кейсы N2 (' + Object.keys(S.cases || {}).length + '/' + CASES.length + ')', blitz: 'Запустить блиц команд и портов', subnet: 'Решать подсети', oral: 'Пробное собеседование', weak: 'Разобрать слабые места' }[UI.mode] + (UI.mode === 'cases' ? '' : len);
+  $('#go').textContent = { lesson: 'Начать урок (теория → карточки)', srs: 'Повторение (SM-2)', exam: 'Начать экзамен (10 вопросов · 15 мин)', cases: 'Открыть кейсы N2 (' + Object.keys(S.cases || {}).length + '/' + CASES.length + ')', blitz: 'Запустить блиц команд и портов', subnet: 'Решать подсети', oral: 'Пробное собеседование', weak: 'Разобрать слабые места' }[UI.mode] + (['cases', 'exam'].includes(UI.mode) ? '' : len);
   $('#go').disabled = !CARDS.length;
   const fc = forecast(14), t = today();
   $('#fc').innerHTML = colBars(fc, fc.map((_, i) => addDays(t, i)));
@@ -277,7 +278,12 @@ function showHome() {
 // ---------- сессия ----------
 function startSession(mode, lenMin, opt) {
   const now = Date.now();
-  SES = { mode, t0: now, lim: lenMin ? lenMin * MIN : 0, n: 0, good: 0, ms: 0, mods: {}, wrong: [], newN: 0, last: null, sinceNew: 0, extraNew: 0, q: [], retry: {}, rnd: {}, timeUp: false, waiting: false, ended: false, lesson: null };
+  SES = { mode, t0: now, lim: mode === 'exam' ? 15 * MIN : (lenMin ? lenMin * MIN : 0), n: 0, good: 0, ms: 0, mods: {}, wrong: [], newN: 0, last: null, sinceNew: 0, extraNew: 0, q: [], retry: {}, rnd: {}, timeUp: false, waiting: false, ended: false, lesson: null };
+  if (mode === 'exam') {
+    $('#s-time').classList.remove('up');
+    panel('study'); clearInterval(TIMER); TIMER = setInterval(tick, 1000); tick();
+    return startExam();
+  }
   if (mode === 'cases') {
     if (!CASES.length) { SES = null; toast('Кейсы не загрузились'); return; }
     $('#s-time').classList.remove('up');
@@ -452,10 +458,15 @@ function tick() {
   if (!SES || SES.ended) return;
   const el = Date.now() - SES.t0;
   $('#s-time').textContent = mmss(el) + (SES.lim ? ' / ' + mmss(SES.lim) : '');
-  if (SES.lim && el >= SES.lim && !SES.timeUp) { SES.timeUp = true; $('#s-time').classList.add('up'); if (SES.waiting) finish(false); }
+  if (SES.lim && el >= SES.lim && !SES.timeUp) { SES.timeUp = true; $('#s-time').classList.add('up'); if (SES.waiting) finish(false); if (SES.mode === 'exam' && SES.ex && !SES.ex.finished) showExamSummary(true); }
   if (SES.waiting) { const left = SES.waitUntil - Date.now(); if (left <= 0) next(); else $('#w-left').textContent = mmss(left); }
 }
 function sbar() {
+  if (SES.mode === 'exam' && SES.ex) {
+    $('#s-cnt').innerHTML = 'Экзамен: <b>' + Math.min(SES.ex.idx + 1, SES.ex.items.length) + '/' + SES.ex.items.length + '</b>';
+    $('#s-left').innerHTML = 'верно <b>' + SES.ex.ok + '</b>';
+    return;
+  }
   if (SES.mode === 'cases') {
     const solved = Object.keys(S.cases || {}).length;
     $('#s-cnt').innerHTML = 'Кейсов решено: <b>' + solved + '/' + CASES.length + '</b>';
@@ -758,6 +769,10 @@ function override() {
 function finish(empty) {
   if (!SES) return;
   clearInterval(TIMER); stopOralTimer(); stopSpeak(); SES.ended = true; SES.waiting = false;
+  if (SES.mode === 'exam') {
+    if (SES.ex && !SES.ex.finished && SES.ex.doneN > 0) { showExamSummary(false); return; }
+    SES = null; showHome(); return;
+  }
   if (SES.mode === 'cases' || SES.mode === 'blitz') {
     const msg = SES.mode === 'blitz' && SES.bl && SES.bl.n
       ? 'Блиц завершён: ' + SES.bl.ok + ' из ' + SES.bl.n + ' верно (лучшая серия ' + SES.bl.best + ')'
@@ -983,7 +998,7 @@ $('#cv-open').onclick = () => { UI.thFilter = 'cv'; OPEN_TH.add(31); location.ha
 $('#m-all').onclick = () => setMods(ALL.slice());
 $('#m-none').onclick = () => setMods([]);
 $('#parts').addEventListener('click', e => { const b = e.target.closest('[data-part]'); if (b) setMods(PARTS[Number(b.dataset.part)][1].slice()); });
-$('#go').onclick = () => { if (!['subnet', 'cases', 'blitz'].includes(UI.mode) && !S.set.mods.length) { toast('Выбери хотя бы один модуль'); return; } startSession(UI.mode, UI.len); };
+$('#go').onclick = () => { if (!['subnet', 'cases', 'blitz', 'exam'].includes(UI.mode) && !S.set.mods.length) { toast('Выбери хотя бы один модуль'); return; } startSession(UI.mode, UI.len); };
 $('#s-end').onclick = () => finish(false);
 $('#w-now').onclick = () => { if (SES && SES.waitCard) { SES.waiting = false; $('#wait').hidden = true; $('#card').hidden = false; show(SES.waitCard); } };
 $('#w-more').onclick = () => { if (SES) { SES.extraNew += 10; next(); } };
@@ -1186,6 +1201,224 @@ $('#blitz-box').addEventListener('submit', e => {
   const inp = $('#bl-in'); if (inp && inp.value.trim()) answerBlitz(inp.value.trim());
 });
 
+// ---------- экзамен: пробное интервью за 15 минут (10 разнотипных вопросов) ----------
+function pickOne(arr) { return arr.length ? arr[Math.floor(Math.random() * arr.length)] : null; }
+function buildExamItems() {
+  const pickCard = (mods, types) => pickOne(CARDS.filter(c => mods.includes(c.m) && types.includes(c.t) && !(stOf(c.id) && stOf(c.id).sus)));
+  const items = [];
+  const cCv = pickCard([31], ['m', 'i', 'x']);
+  if (cCv) items.push({ kind: 'card', zone: 'Моё CV', fix: { t: 'blk', m: 31, b: cCv.blk || 0 }, c: cCv });
+  const cRh = pickCard([30], ['q']);
+  if (cRh) items.push({ kind: 'card', zone: 'Ответы RH (FR)', fix: { t: 'blk', m: 30, b: cRh.blk || 0 }, c: cRh });
+  const genKey = pickOne(['net', 'bc', 'hosts', 'same', 'mask', 'type']);
+  items.push({ kind: 'gen', zone: 'Подсети', fix: { t: 'subnet' }, inst: GEN[genKey]() });
+  const bPort = pickOne(BLITZ.filter(x => x[0] === 'port'));
+  if (bPort) items.push({ kind: 'blitz', zone: 'Порты и команды', fix: { t: 'blitz', cat: 'port' }, item: bPort });
+  const bCmd = pickOne(BLITZ.filter(x => x[0] !== 'port'));
+  if (bCmd) items.push({ kind: 'blitz', zone: 'Порты и команды', fix: { t: 'blitz', cat: bCmd[0] }, item: bCmd });
+  const cs = pickOne(CASES);
+  if (cs) items.push({ kind: 'case', zone: 'Диагностика N2', fix: { t: 'case', id: cs.id }, cs });
+  const cNet = pickCard([1, 3, 4, 5, 6], ['m', 'i', 'x']);
+  if (cNet) items.push({ kind: 'card', zone: 'Сети', fix: { t: 'blk', m: cNet.m, b: cNet.blk || 0 }, c: cNet });
+  const cAd = pickCard([8], ['m', 'i', 'x']);
+  if (cAd) items.push({ kind: 'card', zone: 'Windows / AD', fix: { t: 'blk', m: 8, b: cAd.blk || 0 }, c: cAd });
+  const cLin = pickCard([9], ['m', 'i', 'x']);
+  if (cLin) items.push({ kind: 'card', zone: 'Linux', fix: { t: 'blk', m: 9, b: cLin.blk || 0 }, c: cLin });
+  const cCloud = pickCard([10, 22], ['m', 'i', 'x']);
+  if (cCloud) items.push({ kind: 'card', zone: 'M365 / Вирт.', fix: { t: 'blk', m: cCloud.m, b: cCloud.blk || 0 }, c: cCloud });
+  return items;
+}
+function startExam() {
+  const items = buildExamItems();
+  SES.ex = { items, idx: 0, ok: 0, doneN: 0, results: [], finished: false, curDone: false, opts: [], sel: new Set(), csStep: 0, csErr: 0, csLog: [] };
+  showStudyPane('exam-box');
+  drawExamQuestion();
+}
+function drawExamQuestion() {
+  const E = SES.ex; if (!E) return;
+  if (E.idx >= E.items.length) return showExamSummary(false);
+  const it = E.items[E.idx];
+  E.curDone = false; E.opts = []; E.sel = new Set(); E.csStep = 0; E.csErr = 0; E.csLog = [];
+  stopOralTimer();
+  $('#ex-zone').textContent = it.zone;
+  $('#ex-num').textContent = 'Вопрос ' + (E.idx + 1) + ' из ' + E.items.length;
+  $('#ex-prog i').style.width = Math.round(E.idx / E.items.length * 100) + '%';
+  $('#ex-score-live').textContent = 'Верно: ' + E.ok + '/' + E.doneN;
+  $('#ex-fb').hidden = true; $('#ex-next-row').hidden = true;
+  sbar();
+  const B = $('#ex-body');
+  if (it.kind === 'case') {
+    drawExamCaseStep();
+    return;
+  }
+  if (it.kind === 'blitz') {
+    const item = it.item;
+    const sameCat = BLITZ.filter(x => x !== item && x[0] === item[0] && x[2][0] !== item[2][0]);
+    E.opts = shuffle([item[2][0]].concat(shuffle(sameCat).slice(0, 3).map(x => x[2][0])));
+    B.innerHTML = '<div class="q">' + fmt(item[1]) + '</div>' +
+      E.opts.map((o, i) => '<button class="opt" data-exm="' + i + '"><kbd>' + (i + 1) + '</kbd><span><code>' + esc(o) + '</code></span></button>').join('');
+    return;
+  }
+  const d = it.kind === 'gen' ? it.inst : it.c;
+  const tp = it.kind === 'gen' ? (d.c !== undefined ? 'm' : 'i') : d.t;
+  if (tp === 'm') {
+    E.opts = shuffle([d.c].concat(d.w));
+    B.innerHTML = '<div class="q">' + fmt(d.q) + '</div>' +
+      E.opts.map((o, i) => '<button class="opt" data-exm="' + i + '"><kbd>' + (i + 1) + '</kbd><span>' + fmt(o) + '</span></button>').join('');
+  } else if (tp === 'x') {
+    E.opts = shuffle(d.c.concat(d.w));
+    B.innerHTML = '<div class="q">' + fmt(d.q) + '</div><p class="mute small">Отметь все верные варианты, потом «Проверить».</p>' +
+      E.opts.map((o, i) => '<button class="opt" data-exx="' + i + '"><kbd>' + (i + 1) + '</kbd><span>' + fmt(o) + '</span></button>').join('') +
+      '<div class="btns"><button class="act" id="ex-chkx">Проверить</button></div>';
+  } else if (tp === 'i') {
+    B.innerHTML = '<div class="q">' + fmt(d.q) + '</div><form class="inrow" id="ex-fin"><input id="ex-in" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Твой ответ"><button class="act" id="ex-chki">Проверить</button></form>';
+    setTimeout(() => { const inp = $('#ex-in'); if (inp) inp.focus(); }, 25);
+  } else if (tp === 'q') {
+    OLEFT = 45;
+    B.innerHTML = '<div class="q">' + fmt(d.q) + '</div>' +
+      '<div class="otimer" id="otimer"><b id="ot-val">0:45</b><button type="button" id="ot-go">🎤 Ответить вслух (45 сек)</button><span class="mute" id="ot-st">Ответь вслух или тезисами (без подсказок)</span></div>' +
+      '<textarea id="ex-ta" rows="5" placeholder="Тезисы ответа (или проговори вслух с таймером выше)"></textarea><div class="btns"><button class="act" id="ex-rev">Показать эталон</button><button class="ghost" id="ex-skip">Не знаю</button></div>';
+  }
+}
+function drawExamCaseStep() {
+  const E = SES.ex, it = E.items[E.idx], cs = it.cs, st = E.csStep;
+  const hist = E.csLog.map((h, i) => '<div class="cs-hist"><div class="cs-ok">✓ Шаг ' + (i + 1) + ': ' + esc(h.ans) + '</div>' + (h.out ? '<pre class="term-out">' + esc(h.out) + '</pre>' : '') + '</div>').join('');
+  const cur = cs.steps[st];
+  E.opts = shuffle(cur.opts.slice());
+  $('#ex-body').innerHTML = '<h3 style="margin:0 0 6px">' + esc(cs.title) + '</h3><div class="ticket">' + esc(cs.ticket) + '</div>' + hist +
+    '<div class="q" style="margin:10px 0">' + fmt(cur.ask) + '</div>' +
+    E.opts.map((o, i) => '<button class="opt" data-excs="' + i + '"><kbd>' + (i + 1) + '</kbd><span>' + esc(o) + '</span></button>').join('') +
+    '<p id="ex-cserr" class="small" style="color:var(--red);margin:6px 0 0" hidden></p>';
+}
+function finishExamItem(ok, qText, rightText, exText) {
+  const E = SES.ex, it = E.items[E.idx];
+  E.curDone = true; E.doneN++;
+  if (ok) E.ok++;
+  E.results.push({ zone: it.zone, ok, q: qText, right: rightText, ex: exText || '', fix: it.fix });
+  $('#ex-score-live').textContent = 'Верно: ' + E.ok + '/' + E.doneN;
+  const fb = $('#ex-fb');
+  fb.hidden = false; fb.className = 'fb ' + (ok ? 'ok' : 'bad');
+  fb.innerHTML = '<p class="verdict">' + (ok ? 'Верно' : 'Нужно подтянуть') + '</p>' +
+    (!ok && rightText ? '<p>Верно: <b>' + fmt(rightText) + '</b></p>' : '') +
+    (exText ? '<p class="small mute">' + fmt(exText) + '</p>' : '');
+  $('#ex-next').textContent = E.idx + 1 < E.items.length ? 'Следующий вопрос →' : 'Показать итог интервью →';
+  $('#ex-next-row').hidden = false;
+  sbar();
+}
+function showExamSummary(byTimeout) {
+  const E = SES.ex; if (!E) return;
+  E.finished = true; clearInterval(TIMER); stopOralTimer(); stopSpeak();
+  showStudyPane('exam-sum');
+  const tot = E.items.length, pct = tot ? Math.round(E.ok / tot * 100) : 0;
+  const dur = mmss(Date.now() - SES.t0);
+  $('#exs-time').textContent = (byTimeout ? 'Время вышло · ' : 'Время ') + dur;
+  const sc = $('#exs-pct');
+  sc.textContent = E.ok + ' / ' + tot + ' (' + pct + '%)';
+  sc.className = 'ex-score ' + (pct >= 80 ? 'hi' : pct >= 60 ? 'mid' : 'lo');
+  $('#exs-verdict').textContent = pct >= 80 ? 'Готов к собеседованию! Спокойно иди на звонок.' : pct >= 60 ? 'Почти готов — докрути 1–2 слабые зоны ниже.' : 'Нужно ещё немного практики — начни со слабых зон ниже.';
+  $('#exs-note').textContent = 'Каждый новый запуск экзамена собирает свежий набор из 10 вопросов без подсказок.';
+  const zMap = {};
+  for (const r of E.results) {
+    const z = zMap[r.zone] || (zMap[r.zone] = { ok: 0, n: 0, fix: r.fix });
+    z.n++; if (r.ok) z.ok++;
+  }
+  $('#exs-zones').innerHTML = Object.entries(zMap).map(([name, z]) => {
+    const good = z.ok === z.n;
+    return '<div class="ex-z ' + (good ? 'ok' : 'bad') + '"><b>' + esc(name) + '</b><span>' + (good ? '✓ ' : '! ') + z.ok + '/' + z.n + '</span></div>';
+  }).join('');
+  const wrongs = E.results.filter(r => !r.ok);
+  $('#exs-wh').hidden = !wrongs.length;
+  $('#exs-wrong').innerHTML = wrongs.map(w => '<li><div><b>' + esc(w.zone) + ':</b> ' + fmt(w.q) + '</div><div class="ans">Верно: ' + fmt(String(w.right).slice(0, 500)) + '</div>' + (w.ex ? '<div class="small mute">' + fmt(w.ex) + '</div>' : '') + '</li>').join('');
+  const fixBtn = $('#exs-fix');
+  if (wrongs.length && wrongs[0].fix) {
+    fixBtn.hidden = false;
+    fixBtn.textContent = 'Добить слабую зону: ' + wrongs[0].zone + ' →';
+    E.firstFix = wrongs[0].fix;
+  } else {
+    fixBtn.hidden = true;
+  }
+}
+$('#exam-box').addEventListener('click', e => {
+  if (!SES || SES.mode !== 'exam' || !SES.ex) return;
+  const E = SES.ex, it = E.items[E.idx];
+  if (e.target.closest('#ot-go')) { toggleOralTimer(); return; }
+  if (e.target.closest('#ex-next')) { E.idx++; drawExamQuestion(); return; }
+  if (E.curDone) return;
+  const bm = e.target.closest('[data-exm]');
+  if (bm) {
+    const val = E.opts[Number(bm.dataset.exm)];
+    const right = it.kind === 'blitz' ? it.item[2][0] : (it.kind === 'gen' ? it.inst.c : it.c.c);
+    const qText = it.kind === 'blitz' ? it.item[1] : (it.kind === 'gen' ? it.inst.q : it.c.q);
+    const exText = it.kind === 'blitz' ? it.item[3] : (it.kind === 'gen' ? it.inst.ex : it.c.ex);
+    const ok = val === right;
+    $$('#ex-body .opt').forEach((x, j) => { x.disabled = true; if (E.opts[j] === right) x.classList.add('right'); else if (x === bm) x.classList.add('wrong'); });
+    finishExamItem(ok, qText, right, exText);
+    return;
+  }
+  const bx = e.target.closest('[data-exx]');
+  if (bx) { const i = Number(bx.dataset.exx); if (E.sel.has(i)) E.sel.delete(i); else E.sel.add(i); bx.classList.toggle('sel'); return; }
+  if (e.target.closest('#ex-chkx')) {
+    const d = it.c, right = new Set(d.c); let ok = true;
+    $$('#ex-body .opt').forEach((x, j) => { x.disabled = true; const isR = right.has(E.opts[j]), sel = E.sel.has(j); if (isR && sel) x.classList.add('right'); else if (!isR && sel) { x.classList.add('wrong'); ok = false; } else if (isR) { x.classList.add('miss'); ok = false; } });
+    $('#ex-chkx').disabled = true;
+    finishExamItem(ok, d.q, d.c.join('; '), d.ex);
+    return;
+  }
+  const bcs = e.target.closest('[data-excs]');
+  if (bcs) {
+    const cs = it.cs, cur = cs.steps[E.csStep], val = E.opts[Number(bcs.dataset.excs)];
+    if (val === cur.opts[0]) {
+      E.csLog.push({ ans: val, out: cur.out });
+      E.csStep++;
+      if (E.csStep < cs.steps.length) drawExamCaseStep();
+      else finishExamItem(E.csErr === 0, 'Тикет: ' + cs.title, cs.takeaway, E.csErr ? 'Ошибок в шагах: ' + E.csErr : 'Решено чисто с первой попытки!');
+    } else {
+      E.csErr++; bcs.classList.add('wrong'); bcs.disabled = true;
+      const err = $('#ex-cserr'); if (err) { err.textContent = 'Не лучший шаг — попробуй другой вариант (ошибка засчитана в итог).'; err.hidden = false; }
+    }
+    return;
+  }
+  if (e.target.closest('#ex-rev') || e.target.closest('#ex-skip')) {
+    stopOralTimer();
+    const skip = !!e.target.closest('#ex-skip'), c = it.c, text = skip ? '' : ($('#ex-ta') ? $('#ex-ta').value : '');
+    if ($('#ex-ta')) $('#ex-ta').readOnly = true;
+    $('#ex-rev').disabled = true; $('#ex-skip').disabled = true;
+    const hits = c.kp.map(k => kpHit(k, text));
+    const frBtn = isMostlyFr(c.ans) ? '<div style="margin-bottom:8px"><button type="button" class="spk" data-spk="' + esc(c.ans) + '">🔊 Прослушать FR</button></div>' : '';
+    const fb = $('#ex-fb'); fb.hidden = false; fb.className = 'fb oral';
+    fb.innerHTML = '<p class="verdict">Эталон (отметь пункты, которые ты назвал)</p><div class="model">' + frBtn + fmt(c.ans) + '</div>' +
+      '<div class="kp" id="ex-kp">' + c.kp.map((k, i) => '<label><input type="checkbox" data-ek="' + i + '"' + (hits[i] ? ' checked' : '') + '><span>' + fmt(k.t) + '</span></label>').join('') + '</div>' +
+      '<div class="btns"><button class="act" id="ex-qok">Подтвердить оценку</button></div>';
+    return;
+  }
+  if (e.target.closest('#ex-qok')) {
+    const boxes = $$('#ex-kp input'), n = boxes.length, k = boxes.filter(b => b.checked).length;
+    const ok = n ? (k / n >= 0.7) : true;
+    finishExamItem(ok, it.c.q, it.c.ans, 'Покрыто ' + k + ' из ' + n + ' ключевых пунктов.');
+  }
+});
+$('#exam-box').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!SES || SES.mode !== 'exam' || !SES.ex || SES.ex.curDone) return;
+  const inp = $('#ex-in'); if (!inp || !inp.value.trim()) return;
+  const it = SES.ex.items[SES.ex.idx], d = it.kind === 'gen' ? it.inst : it.c;
+  const ok = d.chk ? d.chk(inp.value) : accepted(d.a, inp.value);
+  inp.readOnly = true; inp.classList.add(ok ? 'right' : 'wrong');
+  if ($('#ex-chki')) $('#ex-chki').disabled = true;
+  finishExamItem(ok, d.q, d.a[0], d.ex);
+});
+$('#exs-again').onclick = () => startSession('exam', 15);
+$('#exs-home').onclick = () => { SES = null; showHome(); };
+$('#exs-fix').onclick = () => {
+  const f = SES && SES.ex && SES.ex.firstFix; if (!f) return;
+  SES = null; location.hash = '#train';
+  if (f.t === 'blk') { if (!S.set.mods.includes(f.m)) { S.set.mods.push(f.m); touchSet(); } UI.mode = 'lesson'; startSession('lesson', UI.len, { m: f.m, blk: f.b || 0 }); }
+  else if (f.t === 'case') { UI.mode = 'cases'; startSession('cases', UI.len, { caseId: f.id }); }
+  else if (f.t === 'blitz') { UI.mode = 'blitz'; startSession('blitz', UI.len, { cat: f.cat || 'all' }); }
+  else if (f.t === 'subnet') { UI.mode = 'subnet'; startSession('subnet', UI.len); }
+};
+$('#ch-exam').onclick = () => { UI.mode = 'exam'; location.hash = '#train'; startSession('exam', 15); };
+
 // ---------- план на 14 дней + 10 практик руками ----------
 const OPEN_LABS = new Set(['l01']);
 function renderLabs() {
@@ -1242,6 +1475,7 @@ $('#pl-list').addEventListener('click', e => {
   if (a.t === 'blk') { if (!S.set.mods.includes(a.m)) { S.set.mods.push(a.m); touchSet(); } UI.mode = 'lesson'; startSession('lesson', UI.len, { m: a.m, blk: a.b || 0 }); }
   else if (a.t === 'case') { UI.mode = 'cases'; startSession('cases', UI.len, { caseId: a.id }); }
   else if (a.t === 'blitz') { UI.mode = 'blitz'; startSession('blitz', UI.len, { cat: a.cat || 'all' }); }
+  else if (a.t === 'exam') { UI.mode = 'exam'; startSession('exam', 15); }
   else if (a.t === 'subnet' || a.t === 'oral' || a.t === 'srs' || a.t === 'weak') { UI.mode = a.t; startSession(a.t, UI.len); }
 });
 
@@ -1316,6 +1550,12 @@ document.addEventListener('keydown', e => {
   if (!$('#blitz-box').hidden) {
     if (SES.bl && SES.bl.done) { if (e.key === 'Enter') { e.preventDefault(); nextBlitz(); } return; }
     if (UI.blChoice && /^[1-4]$/.test(e.key)) { const b = $$('#bl-ans .opt')[Number(e.key) - 1]; if (b) { e.preventDefault(); b.click(); } }
+    return;
+  }
+  if (!$('#exam-box').hidden) {
+    if (SES.ex && SES.ex.curDone) { if (e.key === 'Enter') { e.preventDefault(); $('#ex-next').click(); } return; }
+    const tag2 = e.target.tagName;
+    if (tag2 !== 'INPUT' && tag2 !== 'TEXTAREA' && /^[1-4]$/.test(e.key)) { const b = $$('#ex-body .opt')[Number(e.key) - 1]; if (b && !b.disabled) { e.preventDefault(); b.click(); } }
     return;
   }
   const tag = e.target.tagName, inField = tag === 'INPUT' || tag === 'TEXTAREA';
