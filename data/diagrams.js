@@ -277,6 +277,87 @@ vlan_trunk: {
   </svg>`
 },
 
+ospf_reroute: {
+  cap: 'OSPF: все роутеры знают карту сети — при обрыве прямого кабеля трафик сам уходит в объезд',
+  svg: `<svg viewBox="0 0 680 198" xmlns="http://www.w3.org/2000/svg">
+    <rect x="14" y="54" width="114" height="86" rx="10" fill="var(--card)" stroke="var(--blue)" stroke-width="1.5"/>
+    ${ic('pc', 55, 62, 32, 'var(--blue)')}
+    <text x="71" y="112" text-anchor="middle" class="t">Офис (ПК)</text>
+    <text x="71" y="129" text-anchor="middle" class="s">10.1.0.0/24</text>
+
+    <rect x="174" y="54" width="104" height="86" rx="10" fill="var(--soft)" stroke="var(--blue)" stroke-width="1.5"/>
+    ${ic('router', 208, 62, 36, 'var(--blue)')}
+    <text x="226" y="114" text-anchor="middle" class="t">Router A</text>
+    <text x="226" y="130" text-anchor="middle" class="s">Area 0</text>
+
+    <rect x="404" y="54" width="104" height="86" rx="10" fill="var(--soft)" stroke="var(--ok)" stroke-width="1.5"/>
+    ${ic('router', 438, 62, 36, 'var(--ok)')}
+    <text x="456" y="114" text-anchor="middle" class="t">Router B</text>
+    <text x="456" y="130" text-anchor="middle" class="s">Area 0</text>
+
+    <rect x="289" y="116" width="104" height="72" rx="10" fill="color-mix(in srgb,var(--blue) 12%,var(--card))" stroke="var(--blue)" stroke-width="1.6"/>
+    ${ic('router', 325, 122, 32, 'var(--blue)')}
+    <text x="341" y="168" text-anchor="middle" class="b">Router C</text>
+    <text x="341" y="182" text-anchor="middle" class="s">резервный путь</text>
+
+    <rect x="552" y="54" width="114" height="86" rx="10" fill="var(--card)" stroke="var(--ok)" stroke-width="1.5"/>
+    ${ic('server', 593, 62, 32, 'var(--ok)')}
+    <text x="609" y="112" text-anchor="middle" class="t">Сервер ЦОД</text>
+    <text x="609" y="129" text-anchor="middle" class="s">10.2.0.0/24</text>
+
+    <line x1="128" y1="97" x2="174" y2="97" stroke="var(--blue)" stroke-width="2.2"/>
+    <line x1="508" y1="97" x2="552" y2="97" stroke="var(--ok)" stroke-width="2.2"/>
+
+    <!-- Прямой оборванный линк -->
+    <line x1="278" y1="74" x2="404" y2="74" stroke="var(--red)" stroke-width="2" stroke-dasharray="5 4"/>
+    <circle cx="341" cy="74" r="13" fill="var(--card)" stroke="var(--red)" stroke-width="2"/>
+    <text x="341" y="79" text-anchor="middle" class="r">✕</text>
+    <text x="341" y="42" text-anchor="middle" class="r">обрыв основного кабеля</text>
+
+    <!-- Живой обходной маршрут OSPF -->
+    <path d="M 226 140 L 226 154 L 289 154" fill="none" stroke="var(--blue)" stroke-width="2.6"/>
+    <path d="M 393 154 L 456 154 L 456 140" fill="none" stroke="var(--blue)" stroke-width="2.6"/>
+    <text x="341" y="20" text-anchor="middle" class="b">OSPF (протокол 89) пересчитывает кратчайший путь по Дейкстре за секунды</text>
+  </svg>`
+},
+
+hsrp_vip: {
+  cap: 'HSRP / VRRP: два роутера делят один виртуальный шлюз (VIP) — при поломке R1 трафик подхватывает R2',
+  svg: `<svg viewBox="0 0 680 198" xmlns="http://www.w3.org/2000/svg">
+    <rect x="12" y="54" width="118" height="90" rx="10" fill="var(--card)" stroke="var(--blue)" stroke-width="1.5"/>
+    ${ic('pc', 53, 62, 36, 'var(--blue)')}
+    <text x="71" y="114" text-anchor="middle" class="t">ПК офиса</text>
+    <text x="71" y="132" text-anchor="middle" class="s">шлюз: .1 (VIP)</text>
+
+    <rect x="166" y="64" width="122" height="70" rx="10" fill="color-mix(in srgb,var(--ok) 14%,var(--card))" stroke="var(--ok)" stroke-width="1.8" stroke-dasharray="5 3"/>
+    <text x="227" y="90" text-anchor="middle" class="g">Виртуальный</text>
+    <text x="227" y="109" text-anchor="middle" class="t">VIP 10.1.1.1</text>
+    <text x="227" y="125" text-anchor="middle" class="s">общий IP и MAC</text>
+
+    <rect x="336" y="12" width="194" height="78" rx="10" fill="color-mix(in srgb,var(--red) 9%,var(--card))" stroke="var(--red)" stroke-width="1.5" stroke-dasharray="4 3"/>
+    ${ic('router', 348, 34, 32, 'var(--red)')}
+    <text x="392" y="39" class="r">R1 · УПАЛ ✕</text>
+    <text x="392" y="57" class="s">10.1.1.2 (был Active)</text>
+    <text x="392" y="74" class="s">нет Hello-ответов</text>
+
+    <rect x="336" y="108" width="194" height="78" rx="10" fill="color-mix(in srgb,var(--ok) 13%,var(--card))" stroke="var(--ok)" stroke-width="2"/>
+    ${ic('router', 348, 130, 32, 'var(--ok)')}
+    <text x="392" y="135" class="g">R2 · ACTIVE ✓</text>
+    <text x="392" y="153" class="t">10.1.1.3 взял VIP .1</text>
+    <text x="392" y="170" class="s">шлёт gratuitous ARP</text>
+
+    <rect x="568" y="56" width="100" height="86" rx="10" fill="var(--soft)" stroke="var(--line)"/>
+    ${ic('cloud', 600, 66, 36, 'var(--mute)')}
+    <text x="618" y="118" text-anchor="middle" class="t">Интернет</text>
+    <text x="618" y="134" text-anchor="middle" class="s">работает!</text>
+
+    <line x1="130" y1="99" x2="166" y2="99" stroke="var(--ok)" stroke-width="2.4"/>
+    <line x1="288" y1="84" x2="336" y2="54" stroke="var(--red)" stroke-width="1.8" stroke-dasharray="4 3"/>
+    <line x1="288" y1="114" x2="336" y2="146" stroke="var(--ok)" stroke-width="2.8"/>
+    <line x1="530" y1="146" x2="568" y2="108" stroke="var(--ok)" stroke-width="2.6"/>
+  </svg>`
+},
+
 dmz: {
   cap: 'DMZ («тамбур»): снаружи пускают только в DMZ, а из DMZ внутрь офиса — запрещено по умолчанию',
   svg: `<svg viewBox="0 0 680 188" xmlns="http://www.w3.org/2000/svg">
