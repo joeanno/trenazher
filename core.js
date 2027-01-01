@@ -25,12 +25,23 @@ const TYPES = { m: 'Выбор ответа', x: 'Несколько ответ�
 
 // ---------- утилиты ----------
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const fmt = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+const fmt = s => {
+  const code = [];
+  const t = esc(s).replace(/`([^`]+)`/g, (_, x) => '\u0000' + (code.push('<code>' + x + '</code>') - 1) + '\u0000')
+    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+    .replace(/(^|[\s(«])\*([^*\s][^*]*?[^*\s]|[^*\s])\*(?=[\s).,;:!?»]|$)/g, '$1<em>$2</em>')
+    .replace(/\n/g, '<br>');
+  return t.replace(/\u0000(\d+)\u0000/g, (_, i) => code[i]);
+};
 // Конспект модуля (data/theory*.js): блоки через пустую строку, внутри блока — построчно. «## » — подзаголовок,
-// «- » — пункт списка (каждый в одной строке), абзац с «! » — ловушка, с «FR: » — французские термины, остальное — обычный абзац.
+// «- » — пункт списка (каждый в одной строке), «> » — суть простыми словами, «= » — пример/по шагам,
+// абзац с «! » — ловушка, с «FR: » — французские термины, остальное — обычный абзац.
 // Код в конспекте пишется ⟦так⟧ (в шаблонных строках обратные кавычки неудобны).
 const mdPara = t => t.startsWith('! ') ? '<p class="trap">' + fmt(t.slice(2)) + '</p>'
-  : t.startsWith('FR: ') ? '<p class="fr"><b>По-французски.</b> ' + fmt(t.slice(4)) + '</p>' : '<p>' + fmt(t) + '</p>';
+  : t.startsWith('FR: ') ? '<p class="fr"><b>По-французски.</b> ' + fmt(t.slice(4)) + '</p>'
+  : t.startsWith('> ') ? '<div class="gist"><b>💡 Простыми словами:</b> ' + fmt(t.slice(2)) + '</div>'
+  : t.startsWith('= ') ? '<div class="exbox"><b>📌 Пример:</b> ' + fmt(t.slice(2)) + '</div>'
+  : '<p>' + fmt(t) + '</p>';
 const md = s => String(s || '').trim().split(/\n\s*\n/).map(b => {
   const out = []; let ul = null, para = null;
   const flush = () => {
@@ -39,6 +50,7 @@ const md = s => String(s || '').trim().split(/\n\s*\n/).map(b => {
   };
   for (const l of b.trim().replace(/⟦([^⟧]+)⟧/g, '`$1`').split('\n').map(x => x.trim())) {
     if (l.startsWith('## ')) { flush(); out.push('<h3>' + fmt(l.slice(3)) + '</h3>'); }
+    else if (l.startsWith('> ') || l.startsWith('= ')) { flush(); out.push(mdPara(l)); }
     else if (l.startsWith('- ')) { if (para) flush(); (ul = ul || []).push(l.slice(2)); }
     else { if (ul) flush(); (para = para || []).push(l); }
   }
