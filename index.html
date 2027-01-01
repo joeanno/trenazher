@@ -193,6 +193,11 @@ details.inline-th.fb-th{margin:12px 0 4px;background:var(--card)}
 .prio-box{border:1px solid color-mix(in srgb,var(--blue) 35%,var(--line));background:color-mix(in srgb,var(--blue) 5%,var(--card));border-radius:14px;padding:16px 18px;margin:12px 0 18px}
 .prio-box h2{font-size:18px;margin:0 0 6px}
 .prio-box p{margin:0 0 10px;font-size:15px}
+.cv-box{border:1.5px solid color-mix(in srgb,var(--ok) 48%,var(--line));background:color-mix(in srgb,var(--ok) 7%,var(--card));border-radius:14px;padding:14px 16px;margin:6px 0 14px}
+.cv-box .k{display:block;font-size:13px;font-weight:600;color:var(--ok);margin-bottom:3px}
+.cv-box b{display:block;font:700 18px/1.3 var(--f);color:var(--ink);margin-bottom:4px}
+.cv-box .bprog i{background:var(--ok)}
+.cv-box .btns{margin:10px 0 0}
 .bprog{height:6px;border-radius:4px;background:var(--line);overflow:hidden;margin:8px 0 4px}
 .bprog i{display:block;height:100%;background:var(--blue);transition:width .2s}
 details.tmod{border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--card)}
@@ -272,6 +277,14 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
           <div><b id="n-learn">0</b><span>в изучении</span></div>
           <div><b id="n-new">0</b><span>новых на сегодня</span></div>
         </div>
+        <div class="cv-box" id="cv-box">
+          <span class="k">🎯 Шаг 1 · Пройди в первую очередь</span>
+          <b>Мини-курс: Моё CV — каждое техническое слово</b>
+          <span class="small mute" style="display:block">Разбор всех технологий и строк твоего резюме (ENVEA, Sysprep, RODC, Stormshield, AWS, M365, VMware, Nagios, Rsyslog, Ansible, GLPI) + личные ответы RH по-французски.</span>
+          <div class="bprog" id="cv-prog"><i style="width:0%"></i></div>
+          <span class="small mute" id="cv-note"></span>
+          <div class="btns"><button class="act" id="cv-go" style="min-height:44px;padding:9px 16px;font-size:15px">Учить моё CV →</button><button class="ghost" id="cv-open" style="min-height:44px;padding:8px 14px;font-size:14px">Открыть конспект по CV</button></div>
+        </div>
         <div class="cur" id="cur" hidden>
           <span class="k">Следующий шаг по плану</span>
           <b id="cur-name"></b>
@@ -288,7 +301,7 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
         </div>
         <p class="mute small" id="mode-note"></p>
         <details class="mods"><summary id="mods-sum">Модули</summary>
-          <div class="btns"><button class="act" id="m-job" style="min-height:44px;padding:8px 14px;font-size:14px">⚡ Приоритет для работы (11)</button><button class="ghost" id="m-all">Все 30</button><button class="ghost" id="m-none">Ни одного</button><span id="parts" style="display:contents"></span></div>
+          <div class="btns"><button class="act" id="m-cv" style="min-height:44px;padding:8px 14px;font-size:14px">🎯 Только моё CV (2)</button><button class="act" id="m-job" style="min-height:44px;padding:8px 14px;font-size:14px">⚡ Приоритет для работы (12)</button><button class="ghost" id="m-all">Все 31</button><button class="ghost" id="m-none">Ни одного</button><span id="parts" style="display:contents"></span></div>
           <div class="modchips" id="modchips"></div>
         </details>
         <button class="big" id="go">Начать</button>
@@ -362,13 +375,22 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
 <section id="v-theory" hidden>
   <h1>Курс и теория</h1>
   <p class="mute" style="max-width:74ch">Весь курс разбит на короткие мини-блоки: читай один блок и сразу жми «Учить этот блок» — откроются карточки ровно по нему. Если не хочешь думать о порядке, просто выбери маршрут ниже и нажми «Начать урок».</p>
+  <div class="cv-box" style="margin:12px 0 14px">
+    <span class="k">🎯 Шаг 1 · Начни отсюда</span>
+    <b>Мини-курс по твоему CV (7 технических блоков + ответы RH)</b>
+    <p class="mute small" style="margin:4px 0 8px">Объясняет простым языком каждое техническое слово, которое написано в твоём CV (Windows 11 IoT, UAC, NIS2, Manifest, SCM, PowerShell, Sysprep, Clonezilla, RODC, Stormshield, ALB, RDS, ElastiCache, VMware/Hyper-V, Veeam, Entra ID, Nagios, Rsyslog, Ansible, GLPI) и сразу проверяет карточками.</p>
+    <div class="btns">
+      <button class="act" id="th-start-cv" style="min-height:44px;padding:9px 16px;font-size:15px">Пройти мини-курс по CV →</button>
+      <button class="ghost" id="th-filter-cv">Показать только моё CV (2)</button>
+    </div>
+  </div>
   <div class="prio-box">
-    <h2>⚡ Быстрый маршрут к первой работе (11 ключевых модулей)</h2>
-    <p class="mute">Твоё CV и ответы RH (FR) → База сетей, подсети, TCP/DNS/DHCP, VLAN → Windows Server и AD → VMware/Hyper-V и облако → Microsoft 365 и Entra ID → ITIL → Траблшутинг → Собеседование (FR). Закрывает ~85% вопросов на Technicien N2 / Admin Sys Junior.</p>
+    <h2>⚡ Шаг 2 · Быстрый маршрут к первой работе (12 ключевых модулей)</h2>
+    <p class="mute">Твоё CV (разбор терминов + RH FR) → База сетей, подсети, TCP/DNS/DHCP, VLAN → Windows Server и AD → VMware/Hyper-V и облако → Microsoft 365 и Entra ID → ITIL → Траблшутинг → Собеседование (FR).</p>
     <div class="btns">
       <button class="act" id="th-start-job">Учить по быстрому маршруту →</button>
-      <button class="ghost" id="th-filter-job">Показать только 11 модулей</button>
-      <button class="ghost" id="th-filter-all">Показать все 30</button>
+      <button class="ghost" id="th-filter-job">Показать 12 модулей</button>
+      <button class="ghost" id="th-filter-all">Показать все 31</button>
     </div>
   </div>
   <div id="th-list"></div>
@@ -541,6 +563,7 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
 <script src="data/m28.js"></script>
 <script src="data/m29.js"></script>
 <script src="data/m30.js"></script>
+<script src="data/m31.js"></script>
 <script src="data/theory1.js"></script>
 <script src="data/theory2.js"></script>
 <script src="data/theory3.js"></script>

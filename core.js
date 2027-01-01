@@ -10,16 +10,19 @@ const MODS = ['', 'Основы сетей', 'IPv4, подсети, IPv6', 'TCP/
   'SOC и инциденты', 'Уязвимости и pentest', 'GRC и право', 'Автоматизация', 'Траблшутинг', 'Собеседование (FR)',
   'PKI и TLS', 'Microsoft 365 и Entra ID', 'Почта и антифишинг', 'Защита Active Directory', 'Веб-безопасность',
   'Контейнеры и DevSecOps', 'Промышленные сети (OT)', 'Эксплуатация и ITIL', 'Журналы и детектирование',
-  'Твоё CV и ответы RH (FR)'];
+  'Твоё CV и ответы RH (FR)', 'Моё CV: каждое слово и технология'];
 // Номер модуля в данных (m) не меняется: от него зависят id карточек и прогресс.
 // Порядок изучения и номера на экране задаёт PARTS: новые модули встают в свою часть курса.
-const PARTS = [['Сети', [1, 2, 3, 4, 5, 6, 7]], ['Системы и инфраструктура', [8, 9, 10, 11, 28, 18]],
-  ['Безопасность', [12, 21, 13, 24, 14, 22, 23, 25, 26, 27, 29, 15, 16, 17]], ['Практика и собеседование', [30, 19, 20]]];
+const PARTS = [['🎯 Мини-курс: Моё CV (пройди первым)', [31, 30]], ['Сети', [1, 2, 3, 4, 5, 6, 7]],
+  ['Системы и инфраструктура', [8, 9, 10, 11, 28, 18]],
+  ['Безопасность', [12, 21, 13, 24, 14, 22, 23, 25, 26, 27, 29, 15, 16, 17]], ['Практика и собеседование', [19, 20]]];
+// Мини-курс строго по твоему CV (технический разбор каждого слова + личные ответы RH)
+const CV_MODS = [31, 30];
 // Приоритетный маршрут к первой работе (Technicien N2 / Admin Sys Junior во Франции)
-const JOB_MODS = [30, 1, 2, 3, 4, 8, 10, 22, 28, 19, 20];
+const JOB_MODS = [31, 30, 1, 2, 3, 4, 8, 10, 22, 28, 19, 20];
 const ORDER = PARTS.reduce((a, p) => a.concat(p[1]), []);
 const NO = {}; ORDER.forEach((m, i) => { NO[m] = i + 1; });
-const NEWMODS = [21, 22, 23, 24, 25, 26, 27, 28, 29, 30];
+const NEWMODS = [21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31];
 const TYPES = { m: 'Выбор ответа', x: 'Несколько ответов', i: 'Впиши ответ', o: 'Расставь по порядку',
   q: 'Вопрос собеседования', g: 'Задача-генератор' };
 
@@ -372,7 +375,7 @@ function assignBlocks(cards, tt) {
 // ---------- формула интервалов (вариант SM-2 с шагами изучения, как в Anki) ----------
 // Состояния: 0 новая, 1 изучение, 2 повторение, 3 переучивание. Оценки: 1 Снова, 2 Трудно, 3 Хорошо, 4 Легко.
 const DEFAULTS = { newPerDay: 20, steps: [1, 10], rsteps: [10], maxIv: 365, sessMin: 30, order: 'mod', lvls: ['J', 'C', 'E'],
-  mods: ORDER.slice(), mv: 3, gens: Object.keys(GEN), theme: '' };
+  mods: ORDER.slice(), mv: 4, gens: Object.keys(GEN), theme: '' };
 const blank = now => ({ s: 0, st: 0, e: 2.5, iv: 0, due: now, r: 0, l: 0, t: 0 });
 function sched(p, g, now, set, fuzz) {
   const L = set.steps && set.steps.length ? set.steps : [1], RL = set.rsteps || [];
@@ -410,6 +413,6 @@ function sched(p, g, now, set, fuzz) {
   return c;
 }
 
-G.CORE = { MIN, HOUR, DAY, SHIFT, MODS, PARTS, JOB_MODS, ORDER, NO, NEWMODS, TYPES, esc, fmt, md, norm, loose, shuffle, hash, pad, dayKey, addDays, fmtIv,
+G.CORE = { MIN, HOUR, DAY, SHIFT, MODS, PARTS, CV_MODS, JOB_MODS, ORDER, NO, NEWMODS, TYPES, esc, fmt, md, norm, loose, shuffle, hash, pad, dayKey, addDays, fmtIv,
   ip2n, n2ip, maskOf, netOf, bcOf, v6expand, v6compress, GEN, GEN_TITLES, parseCard, parseKp, accepted, kpHit, parseTheory, assignBlocks, DEFAULTS, blank, sched };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

@@ -1,7 +1,7 @@
 /* Тренажёр AIS — интерфейс, сессии, хранение и синхронизация. Логика интервалов — в core.js. */
 {
 const C = globalThis.CORE;
-const { MIN, DAY, MODS, PARTS, JOB_MODS, NO, NEWMODS, TYPES, esc, fmt, md, shuffle, dayKey, addDays, fmtIv, GEN, parseCard, accepted, kpHit, parseTheory, assignBlocks, DEFAULTS, sched } = C;
+const { MIN, DAY, MODS, PARTS, CV_MODS, JOB_MODS, NO, NEWMODS, TYPES, esc, fmt, md, shuffle, dayKey, addDays, fmtIv, GEN, parseCard, accepted, kpHit, parseTheory, assignBlocks, DEFAULTS, sched } = C;
 const KEY = 'ais-trainer-v1';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const LV = { J: 0, C: 1, E: 2 };
@@ -25,6 +25,7 @@ const fresh = () => ({ v: 1, cards: {}, days: {}, ms: {}, th: {}, set: JSON.pars
 function migrateSet(set) {
   if ((set.mv || 1) < 2) { set.mods = (set.mods || []).concat(NEWMODS.filter(m => m <= 29 && !(set.mods || []).includes(m))); set.mv = 2; }
   if ((set.mv || 1) < 3) { set.mods = set.mods || []; if (!set.mods.includes(30)) set.mods.push(30); set.mv = 3; }
+  if ((set.mv || 1) < 4) { set.mods = set.mods || []; if (!set.mods.includes(31)) set.mods.push(31); set.mv = 4; }
   return set;
 }
 const setFrom = x => migrateSet(Object.assign(JSON.parse(JSON.stringify(DEFAULTS)), { mv: 1 }, x || {}));
@@ -49,11 +50,15 @@ const isNewSt = st => !st || st.s === 0;
 let SES = null, TIMER = 0;
 const UI = { len: S.set.sessMin, mode: 'lesson', thFilter: 'all' };
 
-// порядок активных модулей (если выбран пресет работы — сохраняем приоритетный порядок JOB_MODS)
+// порядок активных модулей (если выбран пресет CV или работы — сохраняем его приоритетный порядок)
+function isCvPreset(mods) {
+  return mods && mods.length === CV_MODS.length && CV_MODS.every(m => mods.includes(m));
+}
 function isJobPreset(mods) {
   return mods && mods.length === JOB_MODS.length && JOB_MODS.every(m => mods.includes(m));
 }
 function activeOrder() {
+  if (isCvPreset(S.set.mods)) return CV_MODS.slice();
   return isJobPreset(S.set.mods) ? JOB_MODS.slice() : ALL.filter(m => S.set.mods.includes(m));
 }
 function blockCards(m, blkIdx, onlyPending) {
@@ -173,8 +178,14 @@ function showHome() {
   const all = scan({ mods: ALL, lvls: S.set.lvls });
   $('#parts').innerHTML = PARTS.map((p, i) => '<button class="ghost" data-part="' + i + '">' + esc(p[0]) + ' (' + NO[p[1][0]] + '–' + NO[p[1][p[1].length - 1]] + ')</button>').join('');
   $('#modchips').innerHTML = ALL.map(m => { const b = all.byMod[m] || { due: 0, fresh: 0, total: 0 }; return '<button class="chip' + (S.set.mods.includes(m) ? ' on' : '') + '" data-m="' + m + '">' + esc(mname(m)) + '<small>' + (b.total ? b.due + '/' + b.fresh : '—') + '</small></button>'; }).join('');
-  const modLabel = isJobPreset(S.set.mods) ? '⚡ Приоритет для работы (' + JOB_MODS.length + ' модулей)' : S.set.mods.length === ALL.length ? 'все ' + ALL.length : S.set.mods.length ? S.set.mods.map(m => NO[m]).sort((a, b) => a - b).join(', ') : 'не выбраны';
+  const modLabel = isCvPreset(S.set.mods) ? '🎯 Только моё CV (2 модуля)' : isJobPreset(S.set.mods) ? '⚡ Приоритет для работы (' + JOB_MODS.length + ' модулей)' : S.set.mods.length === ALL.length ? 'все ' + ALL.length : S.set.mods.length ? S.set.mods.map(m => NO[m]).sort((a, b) => a - b).join(', ') : 'не выбраны';
   $('#mods-sum').textContent = 'Модули: ' + modLabel + ' · на чипе «к повторению / новых»';
+  // прогресс мини-курса по CV
+  let cvSt = 0, cvTot = 0;
+  for (const c of CARDS) if (CV_MODS.includes(c.m) && S.set.lvls.includes(c.lvl)) { cvTot++; if (!isNewSt(stOf(c.id))) cvSt++; }
+  const cvPct = cvTot ? Math.round(cvSt / cvTot * 100) : 0;
+  if ($('#cv-prog i')) $('#cv-prog i').style.width = cvPct + '%';
+  if ($('#cv-note')) $('#cv-note').textContent = 'Освоено/начато ' + cvSt + ' из ' + cvTot + ' карточек по CV (' + cvPct + '%). 1 клик — и идёшь блок за блоком.';
   // следующий шаг по плану (конкретный модуль и мини-блок)
   const tgt = nextLessonTarget();
   $('#cur').hidden = !tgt;
@@ -524,9 +535,10 @@ function closeTheory() {
 }
 const OPEN_TH = new Set();
 function renderTheoryList() {
-  const onlyJob = UI.thFilter === 'job';
-  $('#th-filter-job').classList.toggle('on', onlyJob);
-  $('#th-filter-all').classList.toggle('on', !onlyJob);
+  const f = UI.thFilter;
+  $('#th-filter-cv').classList.toggle('on', f === 'cv');
+  $('#th-filter-job').classList.toggle('on', f === 'job');
+  $('#th-filter-all').classList.toggle('on', f === 'all');
   const renderMod = m => {
     let st = 0, tot = 0; for (const c of CARDS) if (c.m === m) { tot++; if (!isNewSt(stOf(c.id))) st++; }
     const pt = PT[m], bs = modBlocks(m);
@@ -541,7 +553,9 @@ function renderTheoryList() {
     return '<details class="tmod" data-m="' + m + '"' + (OPEN_TH.has(m) ? ' open' : '') + '><summary><span>' + esc(mname(m)) + '</span><span style="display:flex;align-items:center;gap:8px"><small>начато ' + st + ' из ' + tot + '</small><button class="mod-go" data-start-mod="' + m + '">Учить →</button></span></summary>' +
       '<div class="theory">' + body + '</div></details>';
   };
-  if (onlyJob) {
+  if (f === 'cv') {
+    $('#th-list').innerHTML = '<h2 class="part">🎯 Мини-курс: Моё CV (пройди в первую очередь)</h2>' + CV_MODS.map(renderMod).join('');
+  } else if (f === 'job') {
     $('#th-list').innerHTML = '<h2 class="part">⚡ Приоритетный порядок для первой работы</h2>' + JOB_MODS.map(renderMod).join('');
   } else {
     $('#th-list').innerHTML = PARTS.map(p => '<h2 class="part">' + esc(p[0]) + '</h2>' + p[1].map(renderMod).join('')).join('');
@@ -855,7 +869,15 @@ $('#lens').addEventListener('click', e => { const b = e.target.closest('[data-le
 $('#modes').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (!b) return; UI.mode = b.dataset.mode; showHome(); });
 $('#modchips').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; const m = Number(b.dataset.m), s = S.set.mods; S.set.mods = s.includes(m) ? s.filter(x => x !== m) : s.concat(m); touchSet(); showHome(); });
 const setMods = list => { S.set.mods = list; touchSet(); showHome(); };
-$('#m-job').onclick = () => { setMods(JOB_MODS.slice()); toast('Включены 11 приоритетных модулей для первой работы'); };
+$('#m-cv').onclick = () => { setMods(CV_MODS.slice()); toast('Выбран только мини-курс по твоему CV (2 модуля)'); };
+$('#m-job').onclick = () => { setMods(JOB_MODS.slice()); toast('Включены 12 приоритетных модулей для первой работы'); };
+function startCvMiniCourse() {
+  S.set.mods = CV_MODS.slice(); touchSet();
+  UI.mode = 'lesson'; location.hash = '#train';
+  startSession('lesson', UI.len);
+}
+$('#cv-go').onclick = startCvMiniCourse;
+$('#cv-open').onclick = () => { UI.thFilter = 'cv'; OPEN_TH.add(31); location.hash = '#theory'; renderTheoryList(); };
 $('#m-all').onclick = () => setMods(ALL.slice());
 $('#m-none').onclick = () => setMods([]);
 $('#parts').addEventListener('click', e => { const b = e.target.closest('[data-part]'); if (b) setMods(PARTS[Number(b.dataset.part)][1].slice()); });
@@ -881,8 +903,10 @@ $('#bd-retry').onclick = () => {
   beginLessonBlock(SES.lesson.m, SES.lesson.blk, true);
 };
 $('#bd-end').onclick = () => finish(false);
+$('#th-filter-cv').onclick = () => { UI.thFilter = 'cv'; OPEN_TH.add(31); renderTheoryList(); };
 $('#th-filter-job').onclick = () => { UI.thFilter = 'job'; renderTheoryList(); };
 $('#th-filter-all').onclick = () => { UI.thFilter = 'all'; renderTheoryList(); };
+$('#th-start-cv').onclick = startCvMiniCourse;
 $('#th-start-job').onclick = () => {
   S.set.mods = JOB_MODS.slice(); touchSet();
   UI.mode = 'lesson'; location.hash = '#train';
