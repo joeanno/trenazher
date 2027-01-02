@@ -364,7 +364,7 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
       <div class="ch-num">
         <b>2. 🎯 Мини-курс: Моё CV</b>
         <span>Разбор каждого технического слова из твоего резюме + твои ответы RH. Первое, что спрашивают на любом звонке.</span>
-        <div class="btns" style="margin:10px 0 0"><a href="#cv" class="act" style="display:inline-flex;align-items:center;text-decoration:none;min-height:40px;padding:8px 14px;font-size:14px">Учить моё CV →</a></div>
+        <div class="btns" style="margin:10px 0 0"><a href="#cv" class="act" style="display:inline-flex;align-items:center;text-decoration:none;min-height:40px;padding:8px 14px;font-size:14px">Учить CV (RU+FR) →</a><a href="#cv-fr" class="ghost" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit;min-height:40px;padding:7px 12px;font-size:13.5px">🇫🇷 Сразу на FR</a></div>
       </div>
       <div class="ch-num">
         <b>3. ⚡ За 5 мин до звонка</b>
@@ -407,7 +407,7 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
           <span class="small mute" style="display:block">Разбор всех технологий и строк твоего резюме (ENVEA, Sysprep, RODC, Stormshield, AWS, M365, VMware, Nagios, Rsyslog, Ansible, GLPI) + личные ответы RH по-французски.</span>
           <div class="bprog" id="cv-prog"><i style="width:0%"></i></div>
           <span class="small mute" id="cv-note"></span>
-          <div class="btns"><button class="act" id="cv-go" style="min-height:44px;padding:9px 16px;font-size:15px">Учить моё CV →</button><a href="#qa50" class="ghost" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit;min-height:44px;padding:8px 14px;font-size:14px">🇫🇷 Топ-50 вопросов FR</a><a href="#cheat" class="ghost" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit;min-height:44px;padding:8px 14px;font-size:14px">⚡ За 5 мин до звонка</a><button class="ghost" id="cv-open" style="min-height:44px;padding:8px 14px;font-size:14px">Конспект по CV</button></div>
+          <div class="btns"><button class="act" id="cv-go" style="min-height:44px;padding:9px 16px;font-size:15px">Учить моё CV (RU+FR) →</button><button class="act" id="cv-go-fr" style="min-height:44px;padding:9px 14px;font-size:14.5px;background:var(--ok)">🇫🇷 Моё CV на FR →</button><a href="#qa50" class="ghost" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit;min-height:44px;padding:8px 14px;font-size:14px">🇫🇷 Топ-50 вопросов FR</a><a href="#cheat" class="ghost" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit;min-height:44px;padding:8px 14px;font-size:14px">⚡ За 5 мин до звонка</a><button class="ghost" id="cv-open" style="min-height:44px;padding:8px 14px;font-size:14px">Конспект по CV</button></div>
         </div>
         <div class="cur" id="cur" hidden>
           <span class="k">Следующий шаг по плану</span>
@@ -453,7 +453,7 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
       <button class="ghost" id="s-end">Закончить</button>
     </div>
     <article class="card" id="card">
-      <div class="meta"><span id="c-mod"></span><span id="c-blk" hidden></span><span id="c-type"></span><span id="c-lvl"></span><button id="c-th">Весь конспект</button></div>
+      <div class="meta"><span id="c-mod"></span><span id="c-blk" hidden></span><span id="c-type"></span><span id="c-lvl"></span><button type="button" id="c-lang" class="bstep" hidden style="margin-left:auto;min-height:30px;padding:3px 10px;font-size:13px"></button><button id="c-th" style="margin-left:8px">Весь конспект</button></div>
       <div class="q" id="q"></div>
       <details class="inline-th" id="c-hint" hidden><summary id="c-hint-sum">Подсмотреть теорию блока</summary><div class="theory" id="c-hint-body"></div></details>
       <div id="ans"></div>
@@ -915,6 +915,7 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
 <script src="data/m29.js"></script>
 <script src="data/m30.js"></script>
 <script src="data/m31.js"></script>
+<script src="data/m31_fr.js"></script>
 <script src="data/theory1.js"></script>
 <script src="data/theory2.js"></script>
 <script src="data/theory3.js"></script>

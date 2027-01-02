@@ -15,9 +15,20 @@ const lenLabel = n => n >= 60 ? n / 60 + ' ч' : n + ' мин';
 
 // ---------- карточки ----------
 const CARDS = [], BY = {};
-for (const pack of (globalThis.TQ || [])) for (const raw of pack[1]) {
-  try { const c = parseCard(pack[0], raw); if (!BY[c.id]) { c.n = CARDS.length; CARDS.push(c); BY[c.id] = c; } }
-  catch (e) { console.warn('Ошибка в карточке', pack[0], raw, e); }
+const TFR = globalThis.TFR || {};
+for (const pack of (globalThis.TQ || [])) {
+  let pos = 0;
+  for (const raw of pack[1]) {
+    try {
+      const c = parseCard(pack[0], raw);
+      if (!BY[c.id]) {
+        c.n = CARDS.length;
+        c.fr = (TFR[pack[0]] && TFR[pack[0]][pos]) || null;
+        CARDS.push(c); BY[c.id] = c;
+      }
+    } catch (e) { console.warn('Ошибка в карточке', pack[0], raw, e); }
+    pos++;
+  }
 }
 const PT = assignBlocks(CARDS, TH); // разобранные мини-блоки теории + привязка каждой карточки c.blk
 const modBlocks = m => (PT[m] && PT[m].blocks) || [];
@@ -51,7 +62,7 @@ const stOf = id => S.cards[id];
 const isNewSt = st => !st || st.s === 0;
 
 let SES = null, TIMER = 0, OTIMER = 0, OLEFT = 45;
-const UI = { len: S.set.sessMin, mode: 'lesson', thFilter: 'all', blCat: 'all', blChoice: true, qaCat: 'all', qaOpenAll: false };
+const UI = { len: S.set.sessMin, mode: 'lesson', thFilter: 'all', blCat: 'all', blChoice: true, qaCat: 'all', qaOpenAll: false, frMode: false };
 
 // ---------- озвучка FR (Web Speech API) и таймер 45 сек ----------
 let spkBtn = null;
@@ -167,11 +178,11 @@ const VIEWS = ['start', 'train', 'theory', 'plan', 'qa50', 'cheat', 'progress', 
 function route() {
   const h = location.hash.slice(1);
   // Прямые ссылки на запуск режимов (для нулевой страницы START_HERE.html)
-  if (h === 'cv' || h === 'exam' || h === 'blitz' || h === 'cases') {
+  if (h === 'cv' || h === 'cv-fr' || h === 'exam' || h === 'blitz' || h === 'cases') {
     stopSpeak();
     for (const x of VIEWS) $('#v-' + x).hidden = x !== 'train';
     $$('nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#train'));
-    if (h === 'cv') { S.set.mods = CV_MODS.slice(); touchSet(); UI.mode = 'lesson'; startSession('lesson', UI.len); }
+    if (h === 'cv' || h === 'cv-fr') { UI.frMode = h === 'cv-fr'; S.set.mods = CV_MODS.slice(); touchSet(); UI.mode = 'lesson'; startSession('lesson', UI.len); }
     else if (h === 'exam') { UI.mode = 'exam'; startSession('exam', 15); }
     else if (h === 'blitz') { UI.mode = 'blitz'; startSession('blitz', UI.len); }
     else if (h === 'cases') { UI.mode = 'cases'; startSession('cases', UI.len); }
@@ -514,9 +525,18 @@ function show(c) {
   $('#c-lvl').textContent = { J: 'junior', C: 'confirmé', E: 'expert' }[c.lvl] || c.lvl;
   $('#c-th').hidden = !TH[c.m]; $('#c-th').dataset.th = c.m;
   let kind = c.t, data = c, q = c.q;
+  const useFr = !!(UI.frMode && c.fr);
+  SES.useFr = useFr;
   if (c.t === 'g') { const inst = GEN[c.gen](); SES.inst = inst; data = inst; q = inst.q; kind = inst.c !== undefined ? 'm' : 'i'; }
+  else if (useFr) { data = Object.assign({}, c, c.fr); q = data.q; }
   SES.kind = kind; SES.data = data;
-  $('#q').innerHTML = fmt(q);
+  const lb = $('#c-lang');
+  if (lb) {
+    lb.hidden = !c.fr;
+    if (c.fr) lb.textContent = useFr ? '🇷🇺 Перевести на RU' : '🇫🇷 Включить FR';
+  }
+  $('#q').innerHTML = (useFr ? '<button type="button" class="spk" data-spk="' + esc(q) + '" title="Послушать вопрос по-французски">🔊 FR</button> ' : '') + fmt(q) +
+    (useFr ? '<details class="inline-th" style="margin:10px 0 0;font-weight:400"><summary>🇷🇺 Подсмотреть перевод вопроса на русский</summary><div class="small" style="padding-top:6px">' + fmt(c.q) + '</div></details>' : '');
   // Встроенная теория мини-блока прямо в карточке (подсказка до ответа, по умолчанию свёрнута)
   const hint = $('#c-hint');
   if (blk) {
@@ -561,13 +581,17 @@ function done(ok, html, cls) {
   SES.done = true; SES.res = ok;
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   $('#c-hint').hidden = true;
-  const c = SES.cur, ex = SES.inst ? SES.inst.ex : c.ex, bs = modBlocks(c.m), blk = bs[c.blk];
+  const c = SES.cur, ex = SES.inst ? SES.inst.ex : (SES.data && SES.data.ex != null ? SES.data.ex : c.ex), bs = modBlocks(c.m), blk = bs[c.blk];
   const autoOpen = !ok && cls !== 'oral';
+  const frBox = (c.fr && c.fr.say && cls !== 'oral')
+    ? '<p class="fr" style="margin:10px 0 6px"><button type="button" class="spk" data-spk="' + esc(c.fr.say) + '">🔊 FR</button> <b>' + (SES.useFr ? 'Phrase d\'entretien :' : 'Как сказать по-французски:') + '</b> « ' + esc(c.fr.say) + ' »</p>'
+    : '';
+  const ruHint = (SES.useFr && c.ex && cls !== 'oral') ? '<p class="small mute" style="margin:4px 0 0">🇷🇺 ' + fmt(c.ex) + '</p>' : '';
   const blkBox = blk ? '<details class="inline-th fb-th"' + (autoOpen ? ' open' : '') + '><summary>' +
     (autoOpen ? '📖 Теория по этому вопросу: «' + esc(blk.title) + '»' : '📖 Повторить теорию блока: «' + esc(blk.title) + '»') +
     '</summary><div class="theory">' + blockHTML(c.m, c.blk, true) + '</div></details>' : '';
   const F = $('#fb'); F.hidden = false; F.className = 'fb ' + (cls || (ok ? 'ok' : 'bad'));
-  F.innerHTML = (cls === 'oral' ? '' : '<p class="verdict">' + (ok ? 'Верно' : 'Неверно') + '</p>') + (html || '') + (ex ? '<p>' + fmt(ex) + '</p>' : '') +
+  F.innerHTML = (cls === 'oral' ? '' : '<p class="verdict">' + (ok ? 'Верно' : 'Неверно') + '</p>') + (html || '') + (ex ? '<p>' + fmt(ex) + '</p>' : '') + frBox + ruHint +
     blkBox + (TH[c.m] ? '<p class="src"><button class="link" data-th="' + c.m + '">Весь конспект модуля «' + esc(MODS[c.m]) + '»</button></p>' : '');
   if (cls === 'oral') return;
   showGrades(ok ? 3 : 1, ok);
@@ -1018,12 +1042,21 @@ $('#modchips').addEventListener('click', e => { const b = e.target.closest('[dat
 const setMods = list => { S.set.mods = list; touchSet(); showHome(); };
 $('#m-cv').onclick = () => { setMods(CV_MODS.slice()); toast('Выбран только мини-курс по твоему CV (2 модуля)'); };
 $('#m-job').onclick = () => { setMods(JOB_MODS.slice()); toast('Включены 12 приоритетных модулей для первой работы'); };
-function startCvMiniCourse() {
+function startCvMiniCourse(fr) {
+  UI.frMode = !!fr;
   S.set.mods = CV_MODS.slice(); touchSet();
   UI.mode = 'lesson'; location.hash = '#train';
   startSession('lesson', UI.len);
 }
-$('#cv-go').onclick = startCvMiniCourse;
+$('#cv-go').onclick = () => startCvMiniCourse(false);
+if ($('#cv-go-fr')) $('#cv-go-fr').onclick = () => startCvMiniCourse(true);
+if ($('#c-lang')) $('#c-lang').onclick = () => {
+  UI.frMode = !UI.frMode;
+  if (SES && SES.cur && SES.cur.fr) {
+    if (!SES.done) show(SES.cur);
+    else { $('#c-lang').textContent = UI.frMode ? '🇷🇺 Перевести на RU' : '🇫🇷 Включить FR'; toast(UI.frMode ? 'Следующая карточка CV откроется на FR' : 'Следующая карточка CV откроется на RU'); }
+  }
+};
 $('#cv-open').onclick = () => { UI.thFilter = 'cv'; OPEN_TH.add(31); location.hash = '#theory'; renderTheoryList(); };
 $('#m-all').onclick = () => setMods(ALL.slice());
 $('#m-none').onclick = () => setMods([]);
@@ -1053,7 +1086,7 @@ $('#bd-end').onclick = () => finish(false);
 $('#th-filter-cv').onclick = () => { UI.thFilter = 'cv'; OPEN_TH.add(31); renderTheoryList(); };
 $('#th-filter-job').onclick = () => { UI.thFilter = 'job'; renderTheoryList(); };
 $('#th-filter-all').onclick = () => { UI.thFilter = 'all'; renderTheoryList(); };
-$('#th-start-cv').onclick = startCvMiniCourse;
+$('#th-start-cv').onclick = () => startCvMiniCourse(false);
 $('#th-start-job').onclick = () => {
   S.set.mods = JOB_MODS.slice(); touchSet();
   UI.mode = 'lesson'; location.hash = '#train';
@@ -1581,7 +1614,7 @@ $('#pl-list').addEventListener('click', e => {
 });
 
 document.addEventListener('click', e => {
-  const sp = e.target.closest('button.spk');
+  const sp = e.target.closest('button.spk[data-spk]');
   if (sp) { e.preventDefault(); e.stopPropagation(); speakFr(sp.dataset.spk, sp); return; }
   const ip = $('#imgpop');
   if (ip && !ip.hidden) { ip.hidden = true; return; }
