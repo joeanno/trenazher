@@ -514,14 +514,15 @@ globalThis.TQA50 = [
   },
   {
     id: 'q46', cat: 'rh', prio: 1,
-    q: '46. « Présentez-vous » (Pitch global 60 secondes)',
+    q: '46. « Présentez-vous » (Pitch percutant 60 secondes — Présent → Preuve → Atout → Objectif)',
     a: [
-      '« Bonjour, je m\'appelle **Georges Gulua**. J\'ai débuté en informatique comme **technicien support** chez un fournisseur d\'accès à Internet, puis j\'ai travaillé un an comme **développeur backend Python**.',
-      'J\'ai ensuite choisi de revenir vers l\'infrastructure et la sécurité : en 2026, j\'ai obtenu le **titre professionnel AIS (Bac+3, RNCP niveau 6)** au GRETA CFA Aquitaine, avec un stage de 12 semaines chez **ENVEA** à Bidart où j\'ai sécurisé des PC industriels Windows 11 IoT et automatisé leur déploiement en PowerShell.',
-      'Aujourd\'hui, je suis disponible immédiatement et je recherche un poste d\'**Administrateur Systèmes et Réseaux** ou **Technicien N2/N3** pour apporter de la rigueur en exploitation, réseaux et sécurité. »'
+      '« Bonjour, je suis **Georges Gulua**, **Administrateur Systèmes, Réseaux et Sécurité**, diplômé du titre professionnel **AIS (niveau Bac+3)**. Je suis **spécialisé** dans l\'administration **Windows et Linux**, les **réseaux**, le **cloud AWS** et le **durcissement d\'infrastructures**.',
+      'Lors de mon stage chez **ENVEA** à Bidart, j\'ai mené la sécurisation de PC industriels Windows 11 IoT dans le cadre d\'exigences clients liées à **NIS2** : passage en compte standard sans casser les applications, automatisation par **19 scripts PowerShell rejouables** et image de référence déployable en **17 minutes**, en plus de la supervision sur **AWS**.',
+      'Auparavant, j\'ai exercé en **support technique** chez un fournisseur d\'accès à Internet et un an comme **développeur backend Python** : c\'est un vrai atout pour diagnostiquer vite et automatiser.',
+      'Aujourd\'hui, je suis **disponible immédiatement** pour rejoindre une équipe systèmes et réseaux et apporter de la rigueur en exploitation, sécurité et automatisation. »'
     ],
-    ru: 'Поддержка у провайдера → 1 год Python → диплом AIS Bac+3 + стажировка ENVEA (Windows/PowerShell/NIS2) → ищу Admin Sys / N2-N3, готов сразу.',
-    say: "Bonjour, je m'appelle Georges Gulua. J'ai débuté en informatique comme technicien support chez un fournisseur d'accès à Internet, puis j'ai travaillé un an comme développeur backend Python. J'ai ensuite choisi de me spécialiser en infrastructure et sécurité : en 2026, j'ai obtenu mon titre professionnel AIS de niveau bac+3 au GRETA CFA Aquitaine, avec un stage de douze semaines chez ENVEA où j'ai durci des PC industriels Windows 11 IoT et automatisé leur déploiement en PowerShell. Aujourd'hui, je suis disponible immédiatement et je cherche un poste d'administrateur systèmes et réseaux ou technicien N2-N3."
+    ru: 'Сильная подача (Кто я + специализация → главная победа ENVEA с цифрами → суперсила саппорт+Python → готов сразу в команду).',
+    say: "Bonjour, je suis Georges Gulua, Administrateur Systèmes, Réseaux et Sécurité, diplômé du titre professionnel AIS de niveau bac+3. Je suis spécialisé dans l'administration Windows et Linux, les réseaux, le cloud AWS et le durcissement d'infrastructures. Lors de mon stage chez ENVEA à Bidart, j'ai mené la sécurisation de PC industriels Windows 11 IoT dans le cadre d'exigences clients liées à NIS2 : passage en compte standard sans casser les applications, automatisation par 19 scripts PowerShell rejouables et image de référence déployable en 17 minutes, en plus de la supervision sur AWS. Auparavant, j'ai exercé en support technique chez un fournisseur d'accès à Internet et un an comme développeur backend Python : c'est un vrai atout pour diagnostiquer vite et automatiser. Aujourd'hui, je suis disponible immédiatement pour rejoindre une équipe systèmes et réseaux et apporter de la rigueur en exploitation, sécurité et automatisation."
   },
   {
     id: 'q47', cat: 'rh', prio: 1,
