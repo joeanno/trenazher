@@ -1038,7 +1038,7 @@ function refreshQuiet() {
 
 // ---------- события ----------
 $('#lens').addEventListener('click', e => { const b = e.target.closest('[data-len]'); if (!b) return; UI.len = Number(b.dataset.len); S.set.sessMin = UI.len; touchSet(); showHome(); });
-if ($('#langs')) $('#langs').addEventListener('click', e => { const b = e.target.closest('[data-fr]'); if (!b) return; UI.frMode = b.dataset.fr === '1'; S.set.frMode = UI.frMode; touchSet(); showHome(); toast(UI.frMode ? 'Включён французский режим для 12 главных модулей' : 'Включён русский режим + французская фраза после ответа'); });
+if ($('#langs')) $('#langs').addEventListener('click', e => { const b = e.target.closest('[data-fr]'); if (!b) return; UI.frMode = b.dataset.fr === '1'; S.set.frMode = UI.frMode; touchSet(); showHome(); toast(UI.frMode ? 'Включён французский режим для всех 31 модуля' : 'Включён русский режим + французская фраза после ответа'); });
 $('#modes').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (!b) return; UI.mode = b.dataset.mode; showHome(); });
 $('#modchips').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; const m = Number(b.dataset.m), s = S.set.mods; S.set.mods = s.includes(m) ? s.filter(x => x !== m) : s.concat(m); touchSet(); showHome(); });
 const setMods = list => { S.set.mods = list; touchSet(); showHome(); };
