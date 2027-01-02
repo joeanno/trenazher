@@ -163,7 +163,7 @@ function nextBlockAfter(m, blkIdx) {
 }
 
 // ---------- навигация ----------
-const VIEWS = ['train', 'theory', 'plan', 'qa50', 'cheat', 'progress', 'cards', 'prefs', 'howto'];
+const VIEWS = ['start', 'train', 'theory', 'plan', 'qa50', 'cheat', 'progress', 'cards', 'prefs', 'howto'];
 function route() {
   const h = location.hash.slice(1);
   // Прямые ссылки на запуск режимов (для нулевой страницы START_HERE.html)

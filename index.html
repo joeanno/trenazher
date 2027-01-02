@@ -335,6 +335,7 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
 <claude-header>
   <div class="brand">Тренажёр AIS</div>
   <nav>
+    <a href="#start">🧭 Старт</a>
     <a href="#train" class="on">Тренировка</a>
     <a href="#theory">Курс и теория</a>
     <a href="#plan">План (14 дн)</a>
@@ -348,6 +349,48 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
 </claude-header>
 
 <main>
+<section id="v-start" hidden>
+  <h1>🧭 С чего начать (что критично, а что нет)</h1>
+  <p class="mute" style="max-width:74ch">Не пытайся учить все 31 модуль подряд — так легко утонуть. Вот простой светофор приоритетов: каждый день работай только с <b>красным блоком</b>, остальное подключай по желанию.</p>
+
+  <div class="ch-card" style="margin:14px 0;border-left:4px solid var(--red)">
+    <h2>🔴 КРИТИЧНО (80% успеха на интервью — открывай первым делом)</h2>
+    <div class="ch-grid" style="margin:8px 0 0">
+      <div class="ch-num">
+        <b>1. 🇫🇷 Топ-50 вопросов FR</b>
+        <span>50 главных вопросов и коротких ответов на французском с кнопкой 🔊 FR. Прогоняй вслух по 8–10 вопросов в день.</span>
+        <div class="btns" style="margin:10px 0 0"><a href="#qa50" class="act" style="display:inline-flex;align-items:center;text-decoration:none;min-height:40px;padding:8px 14px;font-size:14px">Открыть Топ-50 →</a><a href="fiche50.html" target="_blank" class="ghost" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit;min-height:40px;padding:7px 12px;font-size:13.5px">🖨 Печатная Fiche</a></div>
+      </div>
+      <div class="ch-num">
+        <b>2. 🎯 Мини-курс: Моё CV</b>
+        <span>Разбор каждого технического слова из твоего резюме + твои ответы RH. Первое, что спрашивают на любом звонке.</span>
+        <div class="btns" style="margin:10px 0 0"><a href="#cv" class="act" style="display:inline-flex;align-items:center;text-decoration:none;min-height:40px;padding:8px 14px;font-size:14px">Учить моё CV →</a></div>
+      </div>
+      <div class="ch-num">
+        <b>3. ⚡ За 5 мин до звонка</b>
+        <span>Антипаника перед неожиданным звонком рекрутера: питч 60 сек, 6 цифр ENVEA, 4 ответа RH, 5 твоих вопросов и 12 портов.</span>
+        <div class="btns" style="margin:10px 0 0"><a href="#cheat" class="act" style="display:inline-flex;align-items:center;text-decoration:none;min-height:40px;padding:8px 14px;font-size:14px;background:var(--red)">Открыть до звонка →</a></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ch-card" style="margin:14px 0;border-left:4px solid var(--acc)">
+    <h2>🟡 ВАЖНО (15–20 мин вечером после красного блока)</h2>
+    <p class="small mute" style="margin:0 0 10px">Убирает страх перед техническим этапом и доводит порты, команды и диагностику до автоматизма.</p>
+    <div class="btns" style="margin:0">
+      <a href="#exam" class="act" style="display:inline-flex;align-items:center;text-decoration:none;min-height:42px;padding:8px 14px;font-size:14.5px">🏆 Пробный экзамен (15 мин)</a>
+      <a href="#blitz" class="ghost" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit;min-height:42px;padding:8px 14px;font-size:14.5px">⌨️ Блиц: порты и команды</a>
+      <a href="#cases" class="ghost" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit;min-height:42px;padding:8px 14px;font-size:14.5px">🛠 16 кейсов N2</a>
+      <a href="#plan" class="ghost" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit;min-height:42px;padding:8px 14px;font-size:14.5px">📅 План 14 дн + 10 практик</a>
+    </div>
+  </div>
+
+  <div class="ch-card" style="margin:14px 0;border-left:4px solid var(--mute);opacity:.9">
+    <h2>⚪ ВТОРОСТЕПЕННО (не пытайся учить целиком до первых интервью!)</h2>
+    <p class="small mute" style="margin:0">Все 31 модуль теории и 888 карточек — это твоя «энциклопедия». Открывай конкретный модуль в <a href="#theory">«Курс и теория»</a> только тогда, когда споткнулся на вопросе из Топ-50 или на пробном экзамене. А база компаний (JobTracker CRM) и PDF-резюме хранятся приватно на твоём ПК в файле <code>START_HERE.html</code>.</p>
+  </div>
+</section>
+
 <section id="v-train">
   <div id="home">
     <div class="grid">

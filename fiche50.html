@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fiche de révision — Top 50 Questions Entretien (Georges Gulua)</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f8fafc;color:#0f172a;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.48;font-size:14.5px}
+.wrap{max-width:920px;margin:0 auto;padding:20px 20px 50px;background:#fff}
+header{border-bottom:2px solid #1e3a8a;padding-bottom:12px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+header h1{margin:0 0 4px;font-size:1.35rem;color:#0f172a}
+header p{margin:0;color:#475569;font-size:.88rem}
+.pbtn{background:#1d4ed8;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:.85rem}
+.pbtn:hover{background:#1e40af}
+h2{margin:22px 0 10px;padding:6px 10px;background:#eff6ff;border-left:4px solid #1d4ed8;color:#1e3a8a;font-size:1.02rem;page-break-after:avoid}
+.qa{border:1px solid #e2e8f0;border-radius:8px;padding:9px 13px;margin:8px 0;break-inside:avoid}
+.qa h3{margin:0 0 6px;font-size:.94rem;color:#0f172a}
+.must{display:inline-block;background:#fee2e2;color:#b91c1c;font-size:.68rem;padding:1px 6px;border-radius:999px;vertical-align:middle;margin-left:4px}
+.qa ul{margin:0;padding-left:18px}
+.qa li{margin:3px 0}
+.qa code{background:#f1f5f9;padding:0 4px;border-radius:4px;font-family:ui-monospace,Consolas,monospace;font-size:.9em}
+.ru{margin-top:6px;padding-top:5px;border-top:1px dashed #e2e8f0;font-size:.8rem;color:#475569}
+@media print{
+  body{background:#fff;font-size:9.8pt;line-height:1.35}
+  .wrap{padding:0;max-width:none}
+  .pbtn,.back{display:none!important}
+  .qa{padding:6px 9px;margin:5px 0}
+  h2{margin:12px 0 6px;padding:4px 8px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Fiche de révision — Top 50 Questions Entretien (FR)</h1>
+      <p>Georges Gulua · TP AIS (Bac+3) · Windows Server · AD · M365 · Cisco · Stormshield · VMware/Veeam · PowerShell · AWS · Linux · NIS2</p>
+    </div>
+    <div style="display:flex;gap:8px">
+      <a class="pbtn back" style="background:#334155;text-decoration:none" href="index.html#start">← Назад в Тренажёр</a>
+      <button class="pbtn" onclick="window.print()">🖨 Imprimer / PDF</button>
+    </div>
+  </header>
+  <h2>1. Réseaux &amp; Pare-feu (10 questions)</h2>
+<article class="qa">
+  <h3>1. Quelles sont les 7 couches du modèle OSI ? Où travaillent un switch, un routeur, un pare-feu et DNS ? <span class="must">MUST</span></h3>
+  <ul><li><b>Couche 1 (Physique)</b> : câbles RJ45, fibre optique, ondes Wi-Fi, signaux électriques (bits).</li><li><b>Couche 2 (Liaison)</b> : <b>Switch</b>, Ethernet, adresses <b>MAC</b>, VLAN, ARP (trames).</li><li><b>Couche 3 (Réseau)</b> : <b>Routeur</b>, adresses <b>IP</b>, routage (OSPF), ICMP (paquets).</li><li><b>Couche 4 (Transport)</b> : <b>TCP</b>, <b>UDP</b>, numéros de ports (segments).</li><li><b>Couche 5 (Session)</b> : ouverture, maintien et fermeture des sessions (ex. RPC, sessions VPN).</li><li><b>Couche 6 (Présentation)</b> : formatage, encodage et chiffrement des données (ex. TLS/SSL, UTF-8, JSON).</li><li><b>Couche 7 (Application)</b> : services réseau utilisés par les logiciels — <b>DNS</b>, HTTP/HTTPS, SSH, RDP, SMB.</li><li><em>Note</em> : un pare-feu nouvelle génération (NGFW, ex. Stormshield SNS) filtre de la couche 3 à la couche 7.</li></ul>
+  <div class="ru">💡 Все 7 уровней: 1 Физический (кабель/биты) → 2 Канальный (Switch/MAC/VLAN/ARP) → 3 Сетевой (Роутер/IP/OSPF) → 4 Транспортный (TCP/UDP/порты) → 5 Сеансовый (сессии) → 6 Представления (TLS/кодировка) → 7 Прикладной (DNS/HTTPS/SSH/RDP). NGFW = L3–L7.</div>
+</article>
+<article class="qa">
+  <h3>2. À quoi servent les VLAN et quelle est la différence entre un port Access et un port Trunk (802.1Q) ? <span class="must">MUST</span></h3>
+  <ul><li>Les <b>VLAN</b> segmentent logiquement un même switch physique en plusieurs réseaux isolés pour améliorer la sécurité et limiter les domaines de broadcast.</li><li><b>Port Access</b> : appartient à un seul VLAN, utilisé pour connecter un équipement final (PC, imprimante). Le trafic n&#39;est pas tagué.</li><li><b>Port Trunk (802.1Q)</b> : relie deux équipements réseau (switch-switch ou switch-routeur) et transporte plusieurs VLAN sur un même lien en ajoutant une étiquette (tag) avec l&#39;ID du VLAN dans la trame.</li></ul>
+  <div class="ru">💡 VLAN делит один свитч на изолированные сети; Access = 1 VLAN без тега (для ПК), Trunk 802.1Q = много VLAN с тегом (между свитчами/роутером).</div>
+</article>
+<article class="qa">
+  <h3>3. Quelle est la différence entre une adresse MAC et une adresse IP, et à quoi sert ARP ? <span class="must">MUST</span></h3>
+  <ul><li><b>Adresse MAC</b> : identifiant physique unique gravé sur la carte réseau, utilisé uniquement dans le réseau local (couche 2).</li><li><b>Adresse IP</b> : adresse logique attribuée pour router les paquets entre différents réseaux (couche 3).</li><li><b>ARP (Address Resolution Protocol)</b> : permet de trouver l&#39;adresse MAC associée à une adresse IP sur le réseau local via une requête en broadcast (« Qui a cette IP ? »), suivie d&#39;une réponse en unicast.</li></ul>
+  <div class="ru">💡 MAC — физический адрес внутри локалки (L2), IP — логический адрес для маршрутизации (L3), ARP находит MAC по известному IP.</div>
+</article>
+<article class="qa">
+  <h3>4. Comment fonctionne l&#39;attribution d&#39;une adresse IP par DHCP ? <span class="must">MUST</span></h3>
+  <ul><li>Par le processus <b>DORA</b> (en 4 étapes) :</li><li><b>Discover</b> : le client envoie un broadcast pour chercher un serveur DHCP.</li><li><b>Offer</b> : le serveur propose une adresse IP disponible.</li><li><b>Request</b> : le client demande officiellement l&#39;adresse proposée.</li><li><b>Acknowledge (ACK)</b> : le serveur valide le bail (lease) et transmet les options (masque, passerelle, DNS).</li></ul>
+  <div class="ru">💡 Запомни аббревиатуру DORA: Discover → Offer → Request → Acknowledge (выдаётся IP + маска + шлюз + DNS на срок аренды lease).</div>
+</article>
+<article class="qa">
+  <h3>5. Quels sont les principaux types d&#39;enregistrements DNS ? <span class="must">MUST</span></h3>
+  <ul><li><b>A</b> : associe un nom de domaine à une adresse IPv4 (<b>AAAA</b> pour IPv6).</li><li><b>CNAME</b> : alias d&#39;un nom de domaine vers un autre nom.</li><li><b>MX</b> : indique les serveurs de messagerie du domaine.</li><li><b>PTR</b> : résolution inverse (IP vers nom de domaine).</li><li><b>TXT</b> : informations texte utilisées notamment pour SPF, DKIM et DMARC.</li></ul>
+  <div class="ru">💡 A/AAAA = имя→IPv4/IPv6, CNAME = псевдоним, MX = почтовый сервер, PTR = обратный IP→имя, TXT = SPF/DKIM/DMARC.</div>
+</article>
+<article class="qa">
+  <h3>6. Quelle est la différence entre TCP et UDP ? Cite quelques ports usuels. <span class="must">MUST</span></h3>
+  <ul><li><b>TCP</b> : orienté connexion, fiable (3-way handshake SYN / SYN-ACK / ACK, accusés de réception, réémission en cas de perte). Exemples : <b>SSH (22)</b>, <b>HTTP (80)</b>, <b>HTTPS (443)</b>, <b>SMB (445)</b>, <b>RDP (3389)</b>.</li><li><b>UDP</b> : sans connexion, rapide et léger, sans garantie de livraison. Exemples : <b>DNS (53)</b>, <b>DHCP (67/68)</b>, <b>NTP (123)</b>, <b>SNMP (161)</b>, <b>Syslog (514)</b>.</li></ul>
+  <div class="ru">💡 TCP = с установлением соединения и гарантией доставки (22, 80, 443, 445, 3389); UDP = быстро без гарантий (53, 67/68, 123, 161, 514).</div>
+</article>
+<article class="qa">
+  <h3>7. À quoi servent OSPF et HSRP sur un réseau Cisco ? <span class="must">MUST</span></h3>
+  <ul><li><b>OSPF</b> : protocole de routage dynamique interne (état de liens) qui calcule automatiquement le plus court chemin entre les routeurs et s&#39;adapte en cas de coupure d&#39;un lien.</li><li><b>HSRP</b> : protocole de redondance de passerelle par défaut. Deux routeurs partagent une IP virtuelle (VIP) : si le routeur actif tombe, le routeur de secours prend automatiquement le relais sans coupure.</li></ul>
+  <div class="ru">💡 OSPF автоматически перестраивает маршруты при обрыве кабеля; HSRP даёт единый виртуальный шлюз (VIP) — если упал 1-й роутер, подхватит 2-й.</div>
+</article>
+<article class="qa">
+  <h3>8. Quelle est la différence entre un VPN IPsec et un VPN SSL ? Pourquoi utiliser des certificats X.509 ? <span class="must">MUST</span></h3>
+  <ul><li><b>VPN IPsec</b> : utilisé principalement en <b>Site-to-Site</b> entre deux pare-feu (ex. Stormshield SNS) pour relier deux sites distants de manière transparente (couche 3).</li><li><b>VPN SSL (TLS)</b> : utilisé en <b>Client-to-Site</b> pour les télétravailleurs ; il passe sur le port <b>HTTPS (443)</b>, traverse facilement les pare-feu publics et s&#39;intègre bien avec la double authentification (2FA).</li><li><b>Certificats X.509</b> : plus sûrs qu&#39;une clé pré-partagée (PSK), ils garantissent l&#39;authentification forte via une PKI et peuvent être révoqués en cas de compromission.</li></ul>
+  <div class="ru">💡 IPsec = офис-офис (L3), VPN SSL = удалёнщики через порт 443 + 2FA; сертификаты X.509 надёжнее PSK и отзываются через PKI.</div>
+</article>
+<article class="qa">
+  <h3>9. Quelle est la différence entre NAT et PAT (NAT Overload) ? </h3>
+  <ul><li><b>NAT (Network Address Translation)</b> : traduit une adresse IP privée (RFC 1918 : <code>10.x</code>, <code>172.16-31.x</code>, <code>192.168.x</code>) en une adresse IP publique routable sur Internet.</li><li><b>PAT (Port Address Translation)</b> : permet à des dizaines ou centaines de postes internes de partager <b>une seule IP publique</b> en distinguant chaque connexion grâce à un <b>numéro de port source</b> unique.</li><li><em>Piège classique</em> : le NAT masque les IP internes, mais <b>ne remplace pas un pare-feu</b>.</li></ul>
+  <div class="ru">💡 NAT переводит частный IP в публичный; PAT позволяет всему офису выходить через ОДИН публичный IP за счёт разных портов (и NAT ≠ файрвол).</div>
+</article>
+<article class="qa">
+  <h3>10. Combien d&#39;hôtes utilisables dans un /24, un /26 et un /28 ? À quoi sert le masque de sous-réseau ? </h3>
+  <ul><li>Le masque sépare la partie <b>réseau</b> et la partie <b>hôte</b> d&#39;une adresse IP. Formule : <code>2^(32 - CIDR) - 2</code> (on retire l&#39;adresse réseau et l&#39;adresse de broadcast).</li><li><b>/24</b> (<code>255.255.255.0</code>) : <code>256 - 2</code> = <b>254 hôtes</b>.</li><li><b>/26</b> (<code>255.255.255.192</code>) : <code>64 - 2</code> = <b>62 hôtes</b>.</li><li><b>/28</b> (<code>255.255.255.240</code>) : <code>16 - 2</code> = <b>14 hôtes</b> (et <b>/30</b> = 2 hôtes pour un lien point-à-point).</li></ul>
+  <div class="ru">💡 Формула: 2^(32-маска) − 2 (минус адрес сети и broadcast). /24 = 254, /26 = 62, /28 = 14, /30 = 2.</div>
+</article>
+<h2>2. Windows Server, Active Directory &amp; GPO (9 questions)</h2>
+<article class="qa">
+  <h3>11. Explique les notions de Forêt, Domaine, OU et Contrôleur de Domaine (DC). <span class="must">MUST</span></h3>
+  <ul><li><b>Forêt</b> : niveau le plus haut, regroupe un ou plusieurs domaines partageant le même schéma Active Directory.</li><li><b>Domaine</b> : frontière logique de sécurité contenant les utilisateurs, ordinateurs, groupes et ressources.</li><li><b>OU (Unité d&#39;Organisation)</b> : conteneur hiérarchique permettant d&#39;organiser les objets pour <b>appliquer des GPO</b> et <b>déléguer l&#39;administration</b>.</li><li><b>DC (Contrôleur de Domaine)</b> : serveur hébergeant la base AD (<code>NTDS.dit</code>), gérant l&#39;authentification (Kerberos) et la distribution des GPO.</li></ul>
+  <div class="ru">💡 Лес (общая схема) → Домен (граница безопасности) → OU (папка для GPO и делегирования) → DC (сервер, хранящий базу AD и раздающий GPO).</div>
+</article>
+<article class="qa">
+  <h3>12. Qu&#39;est-ce qu&#39;un RODC et quand l&#39;utiliser ? <span class="must">MUST</span></h3>
+  <ul><li>Un <b>RODC (Read-Only Domain Controller)</b> est un contrôleur de domaine en lecture seule, déployé dans un site distant ou peu sécurisé physiquement (ex. agence, entrepôt).</li><li>Il assure l&#39;authentification locale <b>sans stocker les mots de passe de tout le domaine</b> (uniquement ceux autorisés via la PRP) et sans permettre de modifier directement l&#39;annuaire.</li></ul>
+  <div class="ru">💡 Контроллер домена только для чтения для удалённых офисов без охраны: нельзя изменить AD и нет всех паролей (особенно админов).</div>
+</article>
+<article class="qa">
+  <h3>13. Comment s&#39;appliquent les GPO et quelles commandes utiliser pour les diagnostiquer ? <span class="must">MUST</span></h3>
+  <ul><li><b>Ordre d&#39;application (LSDOU)</b> : <b>L</b>ocal → <b>S</b>ite → <b>D</b>omaine → <b>OU</b> (en cas de conflit, c&#39;est la dernière appliquée qui gagne).</li><li><b>Configuration ordinateur</b> : au démarrage de la machine. <b>Configuration utilisateur</b> : à l&#39;ouverture de session.</li><li><b>Commandes</b> : <code>gpupdate /force</code> pour forcer la mise à jour, <code>gpresult /r</code> (ou <code>gpresult /h rapport.html</code>) pour vérifier les GPO réellement appliquées.</li></ul>
+  <div class="ru">💡 Порядок LSDOU (последняя побеждает); ПК — при старте, Юзер — при логине; команды gpupdate /force и gpresult /r (или /h).</div>
+</article>
+<article class="qa">
+  <h3>14. Quelle est la différence entre les droits NTFS et les droits de partage (Share) ? <span class="must">MUST</span></h3>
+  <ul><li><b>Droits de partage (Share)</b> : s&#39;appliquent uniquement lors d&#39;un accès <b>réseau</b> et globalement sur le dossier partagé.</li><li><b>Droits NTFS</b> : s&#39;appliquent <b>en local comme en réseau</b>, avec une granularité fine (dossiers, sous-dossiers, fichiers).</li><li><b>En cas de conflit</b> : c&#39;est toujours le droit <b>le plus restrictif</b> qui s&#39;applique. Bonne pratique : mettre « Utilisateurs authentifiés : Modifier » en Share et gérer finement les droits en NTFS.</li></ul>
+  <div class="ru">💡 Share действует только по сети, NTFS — везде и на каждый файл; при конфликте побеждает более строгое право (лучшая практика: гибко в Share, точно в NTFS).</div>
+</article>
+<article class="qa">
+  <h3>15. Pourquoi exécuter Sysprep avant de cloner un poste Windows (avec Clonezilla par exemple) ? <span class="must">MUST</span></h3>
+  <ul><li><b>Sysprep</b> généralise l&#39;image Windows en supprimant l&#39;identifiant unique de la machine (<b>SID</b>), le nom du poste et les pilotes spécifiques.</li><li>Sans Sysprep, deux postes clonés intégrés au même domaine Active Directory (ou WSUS) provoqueraient des <b>conflits d&#39;identité</b> et des erreurs d&#39;authentification.</li><li><em>Ton exemple CV</em> : chez ENVEA, j&#39;ai préparé une image de référence Sysprep + Clonezilla déployable en <b>17 minutes</b>.</li></ul>
+  <div class="ru">💡 Sysprep сбрасывает уникальный SID и имя ПК перед клонированием, иначе в домене AD и WSUS будут конфликты (пример ENVEA: 17 мин).</div>
+</article>
+<article class="qa">
+  <h3>16. Explique la règle de sauvegarde 3-2-1, les types de sauvegardes et RPO / RTO. <span class="must">MUST</span></h3>
+  <ul><li><b>Règle 3-2-1 (et 3-2-1-1-0)</b> : <b>3</b> copies des données, sur <b>2</b> supports différents, dont <b>1</b> hors site (<b>+ 1 immuable/hors ligne</b>, <b>0</b> erreur aux tests de restauration).</li><li><b>Types</b> : <b>Complète</b> (tout), <b>Incrémentielle</b> (changements depuis la dernière sauvegarde quelle qu&#39;elle soit — rapide mais restauration plus longue), <b>Différentielle</b> (changements depuis la dernière complète).</li><li><b>RPO</b> : perte maximale de données acceptable (ex. 24h). <b>RTO</b> : durée maximale d&#39;interruption tolérée pour restaurer le service (ex. 2h).</li></ul>
+  <div class="ru">💡 3 копии, 2 носителя, 1 вне офиса (+1 неизменяемая, 0 ошибок тестов); RPO = сколько данных можно потерять, RTO = за сколько поднять сервис.</div>
+</article>
+<article class="qa">
+  <h3>17. Quelles précautions prendre avant une migration de serveur (ex. Windows Server 2022) ? <span class="must">MUST</span></h3>
+  <ul><li>Vérifier les <b>prérequis et compatibilités</b> des applications et bases de données (ex. Oracle 19c, pilotes).</li><li>Réaliser une <b>sauvegarde complète testée</b> avant toute intervention.</li><li>Monter un <b>banc de test / préproduction</b> (comme j&#39;ai fait chez ENVEA pour Windows Server 2022 / Oracle 19c).</li><li>Documenter un <b>plan de retour arrière (rollback)</b> et planifier la bascule en dehors des heures ouvrées.</li></ul>
+  <div class="ru">💡 Совместимость → проверенный бэкап → тестовый стенд (пример ENVEA Win2022/Oracle) → план отката (rollback) → окно в нерабочее время.</div>
+</article>
+<article class="qa">
+  <h3>18. Quelle est la différence entre Kerberos et NTLM ? Et entre LDAP et LDAPS ? </h3>
+  <ul><li><b>Kerberos</b> (port <b>88</b>) : protocole d&#39;authentification par défaut d&#39;AD, basé sur des <b>tickets temporaires chiffrés</b> (TGT puis TGS) sans renvoyer le mot de passe sur le réseau. Exige une <b>heure synchronisée (NTP &lt; 5 min)</b>.</li><li><b>NTLM</b> : ancien protocole challenge/réponse vulnérable (Pass-the-Hash, NTLM Relay) qu&#39;on limite au maximum.</li><li><b>LDAP (389)</b> interroge l&#39;annuaire AD en clair ; <b>LDAPS (636)</b> ajoute le chiffrement <b>TLS</b> (recommandé par l&#39;ANSSI).</li></ul>
+  <div class="ru">💡 Kerberos (порт 88) — билеты TGT/TGS и строгий NTP (&lt;5 мин); NTLM устарел и уязвим; LDAP (389) открытый, LDAPS (636) шифрованный.</div>
+</article>
+<article class="qa">
+  <h3>19. Que sont les rôles FSMO et le modèle de Tiering dans Active Directory ? </h3>
+  <ul><li>Les <b>5 rôles FSMO</b> évitent les conflits de réplication multi-DC : 2 au niveau forêt (<em>Schéma</em>, <em>Nommage</em>) et 3 au niveau domaine (<em>RID</em>, <b>PDC Emulator</b> — heure NTP &amp; mots de passe — et <em>Infrastructure</em>). Commande : <code>netdom query fsmo</code>.</li><li><b>Tiering AD (ANSSI)</b> : séparation stricte en 3 niveaux (<b>Tier 0</b> contrôleurs de domaine / PKI, <b>Tier 1</b> serveurs métiers, <b>Tier 2</b> postes clients). Un compte <b>Domain Admin (Tier 0) ne se connecte JAMAIS sur un poste utilisateur</b>.</li></ul>
+  <div class="ru">💡 5 ролей FSMO (проверка netdom query fsmo; PDC = пароли и время); Tiering = админ Tier 0 никогда не логинится на обычный ПК Tier 2.</div>
+</article>
+<h2>3. Microsoft 365 &amp; Entra ID (4 questions)</h2>
+<article class="qa">
+  <h3>20. Quelle est la différence entre Active Directory (On-Premise) et Microsoft Entra ID (ex-Azure AD) ? <span class="must">MUST</span></h3>
+  <ul><li><b>Active Directory</b> : annuaire local basé sur <b>Kerberos, LDAP, OU et GPO</b>, idéal pour gérer les serveurs et postes du réseau d&#39;entreprise.</li><li><b>Entra ID</b> : annuaire <b>cloud</b> basé sur <b>HTTPS (OAuth 2.0, OIDC, SAML)</b> pour l&#39;accès à Microsoft 365 et aux applications SaaS — il n&#39;a <b>ni OU ni GPO</b>.</li><li><b>Architecture hybride</b> : <b>Microsoft Entra Connect</b> synchronise les identités locales vers le cloud pour offrir une authentification unique (SSO).</li></ul>
+  <div class="ru">💡 Локальный AD = Kerberos/LDAP/OU/GPO; облачный Entra ID = OAuth/SAML/MFA для M365 и SaaS без OU и GPO; связывает их Entra Connect.</div>
+</article>
+<article class="qa">
+  <h3>21. À quoi servent le MFA et l&#39;Accès Conditionnel (Conditional Access) dans Microsoft 365 ? <span class="must">MUST</span></h3>
+  <ul><li><b>MFA (Authentification Multifacteur)</b> : bloque la grande majorité des compromissions de comptes en exigeant un second facteur (Microsoft Authenticator, clé FIDO2) en plus du mot de passe.</li><li><b>Accès Conditionnel</b> : moteur de règles « <b>SI condition ALORS contrôle</b> » (ex. bloquer les connexions hors d&#39;Europe, bloquer les protocoles anciens sans MFA, exiger un appareil conforme Intune pour accéder aux données sensibles).</li></ul>
+  <div class="ru">💡 MFA — второй фактор входа; Conditional Access — умный фильтр «ЕСЛИ условие (страна/риск/устройство) → ТО требовать MFA или блокировать».</div>
+</article>
+<article class="qa">
+  <h3>22. Quel est le rôle de Microsoft Intune dans un parc Microsoft 365 ? </h3>
+  <ul><li><b>Microsoft Intune</b> est la solution cloud de <b>MDM/MAM</b> (gestion des postes Windows, macOS, iOS, Android) qui remplace progressivement les GPO pour les postes nomades.</li><li>Il permet de déployer les applications, les profils de sécurité (BitLocker, pare-feu, mises à jour), de vérifier la <b>conformité</b> des appareils et d&#39;effacer les données à distance en cas de perte ou de vol.</li></ul>
+  <div class="ru">💡 Intune = облачное управление ПК и смартфонами (MDM): раздаёт софт, политики BitLocker/безопасности, проверяет соответствие и стирает потерянный девайс.</div>
+</article>
+<article class="qa">
+  <h3>23. Un collaborateur quitte l&#39;entreprise (offboarding M365) : quelles étapes appliques-tu ? <span class="must">MUST</span></h3>
+  <ul><li><b>1.</b> Bloquer immédiatement la connexion dans <b>Entra ID</b> et <b>révoquer les sessions actives</b> (jetons MFA/OAuth).</li><li><b>2.</b> Convertir sa boîte aux lettres en <b>boîte aux lettres partagée (Shared Mailbox)</b> — gratuite sans licence (jusqu&#39;à 50 Go) — et donner accès à son manager si demandé.</li><li><b>3.</b> Retirer la <b>licence M365</b> pour la réattribuer, vérifier l&#39;absence de règles de transfert suspectes (<code>Get-InboxRule</code>) et récupérer/verrouiller son PC.</li></ul>
+  <div class="ru">💡 1) Блок входа + сброс сессий в Entra ID → 2) Конвертация ящика в Shared Mailbox (бесплатно без лицензии!) → 3) Снять лицензию, проверить пересылки и забрать ПК.</div>
+</article>
+<h2>4. Virtualisation, Stockage &amp; Sauvegarde Veeam (4 questions)</h2>
+<article class="qa">
+  <h3>24. Explique l&#39;architecture VMware vSphere (ESXi, vCenter, vMotion, HA, DRS) et son équivalent Hyper-V. <span class="must">MUST</span></h3>
+  <ul><li><b>ESXi</b> : hyperviseur de <b>type 1</b> (bare-metal) installé directement sur le serveur physique. <b>vCenter</b> : console centrale qui pilote plusieurs hôtes ESXi.</li><li><b>vMotion</b> : déplace une VM allumée vers un autre hôte <b>sans coupure</b> (maintenance matérielle). <b>HA</b> : redémarre automatiquement les VM si un hôte tombe en panne. <b>DRS</b> : équilibre la charge CPU/RAM automatiquement.</li><li><b>Équivalent Microsoft Hyper-V</b> : rôle Hyper-V (type 1), disques <b>VHDX</b>, <b>Live Migration</b> (= vMotion) et Failover Clustering (= HA).</li></ul>
+  <div class="ru">💡 ESXi = гипервизор 1-го типа, vCenter = пульт управления, vMotion/Live Migration = перенос VM без простоя, HA = автоперезапуск при падении хоста.</div>
+</article>
+<article class="qa">
+  <h3>25. Pourquoi un Snapshot VMware (ou Checkpoint Hyper-V) n&#39;est-il PAS une sauvegarde ? <span class="must">MUST</span></h3>
+  <ul><li>Un snapshot ne crée pas une copie indépendante : il fige le disque d&#39;origine et écrit les modifications dans un <b>fichier delta</b> sur le <b>même datastore</b>.</li><li>Si le stockage tombe ou subit un ransomware, le snapshot est perdu avec la VM. De plus, garder un snapshot longtemps (plus de 24–72h) <b>sature le disque et dégrade les performances</b>.</li><li>Usage réel : filet de sécurité <b>temporaire</b> juste avant une mise à jour, puis <b>suppression dès validation</b>.</li></ul>
+  <div class="ru">💡 Snapshot — это delta-файл на том же диске, а не независимая копия! Долго держать нельзя (тормоза + переполнение диска). Только временно перед апдейтом.</div>
+</article>
+<article class="qa">
+  <h3>26. Quelles bonnes pratiques appliques-tu avec Veeam Backup &amp; Replication ? <span class="must">MUST</span></h3>
+  <ul><li><b>Hors domaine AD</b> : le serveur Veeam ne doit <b>jamais être joint au domaine Active Directory</b> de production (sinon un ransomware Domain Admin chiffre aussi les sauvegardes).</li><li><b>Hardened Repository (Linux)</b> : dépôt de sauvegarde <b>immuable</b> que même un administrateur ne peut pas supprimer avant expiration.</li><li><b>Instant Recovery</b> : démarre une VM directement depuis le fichier de sauvegarde en quelques minutes pour tenir un <b>RTO très bas</b>, et <b>SureBackup</b> teste automatiquement la restaurabilité.</li></ul>
+  <div class="ru">💡 Сервер Veeam НЕ в домене AD! Hardened Repo на Linux = неизменяемые бэкапы от шифровальщика; Instant Recovery = быстрый запуск VM за минуты.</div>
+</article>
+<article class="qa">
+  <h3>27. Quelle est la différence entre RAID 1, RAID 5 et RAID 10 ? Et entre NAS et SAN ? </h3>
+  <ul><li><b>RAID 1</b> (miroir, 2 disques min) : 50% utile, tolère 1 panne. <b>RAID 5</b> (parité, 3 disques min) : bon compromis capacité, tolère 1 panne mais reconstruction longue. <b>RAID 10</b> (miroir + striping, 4 disques min) : très rapide et fiable (idéal bases de données). <em>Le RAID assure la disponibilité, pas la sauvegarde !</em></li><li><b>NAS</b> : stockage partagé en mode <b>fichiers</b> sur le réseau classique (SMB/NFS). <b>SAN</b> : stockage haute performance en mode <b>blocs</b> (iSCSI / Fibre Channel) dédié aux hyperviseurs et bases de données.</li></ul>
+  <div class="ru">💡 RAID 1 = зеркало, RAID 5 = чётность (1 диск в минус), RAID 10 = скорость+надёжность (RAID ≠ бэкап!). NAS = файлы (SMB/NFS), SAN = блоки (iSCSI/FC).</div>
+</article>
+<h2>5. Sécurité, Durcissement, Messagerie &amp; NIS2 (7 questions)</h2>
+<article class="qa">
+  <h3>28. Qu&#39;est-ce que le principe du moindre privilège et le rôle de l&#39;UAC ? <span class="must">MUST</span></h3>
+  <ul><li>Chaque utilisateur ou service ne doit disposer que des <b>droits strictement nécessaires</b> à sa mission.</li><li>Sous Windows, l&#39;<b>UAC (User Account Control)</b> empêche l&#39;exécution silencieuse de programmes avec des privilèges administrateur, limitant ainsi l&#39;impact d&#39;un malware ou d&#39;une erreur utilisateur.</li><li><em>Ton exemple CV</em> : chez ENVEA, j&#39;ai appliqué ce principe sur des PC industriels Windows 11 IoT — 5 applications sur 5 tournent en compte standard avec UAC activé.</li></ul>
+  <div class="ru">💡 Давать только минимально нужные права; UAC не даёт программам молча запускаться с админом (сразу приводи пример ENVEA!).</div>
+</article>
+<article class="qa">
+  <h3>29. Comment utilises-tu BloodHound lors d&#39;un audit Active Directory ? <span class="must">MUST</span></h3>
+  <ul><li><b>BloodHound</b> collecte les relations entre objets AD (groupes, sessions actives, ACL, délégations) via un collecteur (ex. SharpHound) et génère un <b>graphe des chemins d&#39;attaque</b> vers les comptes privilégiés (comme Domain Admins).</li><li>Cela permet d&#39;identifier les chemins d&#39;escalade cachés et de <b>prioriser la remédiation</b> selon les recommandations de l&#39;ANSSI (comme dans mon projet d&#39;audit AD en formation).</li></ul>
+  <div class="ru">💡 BloodHound строит граф связей AD и показывает скрытые пути от обычного юзера до Domain Admin, чтобы закрыть самые опасные дыры первыми.</div>
+</article>
+<article class="qa">
+  <h3>30. Qu&#39;est-ce que la directive NIS2 ? <span class="must">MUST</span></h3>
+  <ul><li>C&#39;est une <b>directive européenne de cybersécurité</b> qui impose aux entités essentielles et importantes — ainsi qu&#39;à leur <b>chaîne d&#39;approvisionnement (fournisseurs)</b> — des mesures strictes de gestion des risques, de durcissement, de contrôle d&#39;accès, de continuité d&#39;activité et de <b>notification rapide des incidents à l&#39;ANSSI</b> (24h / 72h).</li></ul>
+  <div class="ru">💡 Директива ЕС о кибербезопасности для критических компаний И их поставщиков (supply chain): риски, харденинг, бэкапы, уведомление ANSSI за 24ч.</div>
+</article>
+<article class="qa">
+  <h3>31. Quelle est la différence entre WPA2 et WPA3, et à quoi sert 802.1X (RADIUS) ? <span class="must">MUST</span></h3>
+  <ul><li><b>WPA3</b> remplace le handshake vulnérable de WPA2 par le protocole <b>SAE</b>, qui empêche les attaques par force brute hors ligne et renforce le chiffrement individuel.</li><li><b>802.1X avec RADIUS</b> (NPS sous Windows) impose une <b>authentification nominative</b> sur le Wi-Fi ou les ports switch (identifiants AD ou certificat machine) au lieu d&#39;un mot de passe partagé unique.</li></ul>
+  <div class="ru">💡 WPA3 (SAE) защищает от офлайн-перебора пароля; 802.1X + RADIUS = индивидуальный вход по логину AD/сертификату вместо одного общего пароля Wi-Fi.</div>
+</article>
+<article class="qa">
+  <h3>32. Comment gérer les mises à jour de sécurité (Patch Management) en production ? </h3>
+  <ul><li><b>1. Veille</b> : suivre les bulletins de sécurité (<b>CERT-FR</b> / éditeurs) et prioriser les failles critiques (CVSS élevé / exploitées).</li><li><b>2. Pilote / Préprod</b> : déployer d&#39;abord sur un groupe pilote et vérifier l&#39;absence de régression.</li><li><b>3. Production</b> : sauvegarder avant, déployer en fenêtre de maintenance planifiée (WSUS / Intune / Ansible) avec plan de rollback.</li></ul>
+  <div class="ru">💡 Веille CERT-FR → сначала на тестовую пилот-группу → бэкап + плановое окно в прод (WSUS/Intune/Ansible) + план отката.</div>
+</article>
+<article class="qa">
+  <h3>33. À quoi servent SPF, DKIM et DMARC pour la sécurité de la messagerie ? <span class="must">MUST</span></h3>
+  <ul><li>Ce sont trois enregistrements DNS (TXT) complémentaires contre l&#39;<b>usurpation d&#39;identité (spoofing)</b> et le phishing :</li><li><b>SPF</b> : liste les serveurs autorisés à envoyer des e-mails pour notre domaine.</li><li><b>DKIM</b> : signe cryptographiquement chaque e-mail pour garantir son authenticité et son intégrité.</li><li><b>DMARC</b> : indique au serveur destinataire quoi faire si SPF/DKIM échouent (<code>none</code>, <code>quarantine</code>, <code>reject</code>) et envoie des rapports.</li></ul>
+  <div class="ru">💡 Защита почты от подделки домена: SPF = список разрешённых серверов, DKIM = криптоподпись письма, DMARC = политика что делать с подделкой (reject/quarantine).</div>
+</article>
+<article class="qa">
+  <h3>34. Un utilisateur appelle : ses fichiers sont chiffrés avec une demande de rançon (Ransomware). Quels sont tes 5 premiers réflexes ? <span class="must">MUST</span></h3>
+  <ul><li><b>1. Isoler immédiatement du réseau</b> : débrancher le câble RJ45 et couper le Wi-Fi (pour stopper la propagation vers les partages SMB et autres PC).</li><li><b>2. Ne PAS éteindre le poste</b> : on garde la RAM intacte pour l&#39;analyse forensique si besoin.</li><li><b>3. Alerter</b> : prévenir immédiatement le responsable IT / RSSI et vérifier l&#39;étendue (partages réseau, autres postes, sauvegardes).</li><li><b>4. Bloquer le compte</b> : désactiver le compte compromis dans AD / Entra ID et révoquer ses sessions.</li><li><b>5. Ne jamais payer</b> : analyser la porte d&#39;entrée, réinstaller le poste à neuf et restaurer depuis une <b>sauvegarde saine / immuable</b>.</li></ul>
+  <div class="ru">💡 1) Выдернуть сеть/Wi-Fi → 2) НЕ выключать ПК (RAM!) → 3) Алярм начальству/RSSI + проверить бэкапы → 4) Блок учётки → 5) Переустановка + чистый бэкап (не платить!).</div>
+</article>
+<h2>6. Cloud AWS, Automatisation, Supervision &amp; ITIL (6 questions)</h2>
+<article class="qa">
+  <h3>35. Dans un VPC AWS, quelle est la différence entre un Security Group et une NACL ? <span class="must">MUST</span></h3>
+  <ul><li><b>Security Group</b> : pare-feu au niveau de l&#39;<b>instance (EC2)</b>, <b>stateful</b> (le trafic retour est automatiquement autorisé) et uniquement basé sur des règles <b>Allow</b>.</li><li><b>NACL (Network ACL)</b> : pare-feu au niveau du <b>sous-réseau (Subnet)</b>, <b>stateless</b> (il faut autoriser explicitement l&#39;entrée et la sortie) et supporte les règles <b>Allow et Deny</b>.</li></ul>
+  <div class="ru">💡 Security Group = на уровне EC2, stateful, только Allow; NACL = на уровне подсети, stateless, Allow и Deny.</div>
+</article>
+<article class="qa">
+  <h3>36. À quoi servent RDS Multi-AZ, ALB et Auto Scaling sur AWS ? <span class="must">MUST</span></h3>
+  <ul><li><b>RDS Multi-AZ</b> : maintient une réplique synchrone de la base de données dans une autre zone de disponibilité pour la <b>haute disponibilité</b> avec bascule automatique.</li><li><b>ALB (Application Load Balancer)</b> : répartit le trafic HTTP/HTTPS (couche 7) entre plusieurs instances EC2 saines.</li><li><b>Auto Scaling</b> : ajuste automatiquement le nombre d&#39;instances EC2 selon la charge (CPU, trafic) pour absorber les pics, remplacer une instance défaillante et maîtriser les coûts.</li></ul>
+  <div class="ru">💡 RDS Multi-AZ = синхронный резерв БД в другом ЦОД; ALB = балансировщик HTTP/HTTPS; Auto Scaling = авто-добавление/удаление EC2 под нагрузку.</div>
+</article>
+<article class="qa">
+  <h3>37. En PowerShell, que signifient « script rejouable » (idempotent) et « mode simulation » ? <span class="must">MUST</span></h3>
+  <ul><li><b>Rejouable (idempotent)</b> : le script vérifie l&#39;état actuel du système avant d&#39;agir et n&#39;applique que les écarts ; on peut le relancer 10 fois sans rien casser ni dupliquer.</li><li><b>Mode simulation</b> : paramètre natif <code>-WhatIf</code> (via <code>SupportsShouldProcess</code>) qui affiche les actions prévues <b>sans rien modifier en réel</b> — idéal pour sécuriser un déploiement.</li></ul>
+  <div class="ru">💡 Идемпотентный = проверяет текущее состояние и безопасно перезапускается сколько угодно раз; mode simulation (-WhatIf) = пробный прогон без реальных правок.</div>
+</article>
+<article class="qa">
+  <h3>38. Pourquoi utiliser Ansible plutôt que de simples scripts Bash ou PowerShell ? <span class="must">MUST</span></h3>
+  <ul><li><b>Ansible</b> est <b>déclaratif</b> (on décrit l&#39;état souhaité en YAML), <b>sans agent (agentless)</b> via <b>SSH</b> (Linux) ou <b>WinRM</b> (Windows), nativement <b>idempotent</b>.</li><li>Il est conçu pour déployer et maintenir une configuration homogène et versionnée (Git) sur des dizaines ou centaines de serveurs en parallèle.</li></ul>
+  <div class="ru">💡 Ansible = без агентов (SSH/WinRM), декларативный YAML, идемпотентный из коробки, настраивает сразу десятки серверов одинаково.</div>
+</article>
+<article class="qa">
+  <h3>39. Quelle est la différence entre Nagios et Rsyslog ? <span class="must">MUST</span></h3>
+  <ul><li><b>Nagios</b> fait de la <b>supervision (monitoring)</b> : il vérifie en temps réel l&#39;état des serveurs, services et ressources (CPU, disque, RAM) et envoie des <b>alertes</b> en cas d&#39;anomalie.</li><li><b>Rsyslog</b> (port <b>514</b> / TLS <b>6514</b>) assure la <b>centralisation des logs</b> : il collecte et archive les journaux d&#39;événements pour l&#39;audit et l&#39;investigation post-incident.</li></ul>
+  <div class="ru">💡 Nagios = мониторинг («живо ли сейчас?» + алерты); Rsyslog (порт 514/6514) = централизованный сбор логов («что происходило?»).</div>
+</article>
+<article class="qa">
+  <h3>40. En ITIL / GLPI, quelle est la différence entre Incident, Problème et Demande de service ? Qu&#39;est-ce qu&#39;un SLA ? <span class="must">MUST</span></h3>
+  <ul><li><b>Incident</b> : interruption ou dégradation imprévue d&#39;un service (ex. imprimante en panne, VPN coupé) → priorité : <b>rétablir vite</b>.</li><li><b>Problème</b> : <b>cause racine</b> d&#39;un ou plusieurs incidents récurrents → priorité : <b>corriger définitivement</b>.</li><li><b>Demande de service</b> : besoin standard planifié (ex. création d&#39;un compte, ajout d&#39;un accès).</li><li><b>SLA</b> : engagement de délai de prise en charge et de résolution selon l&#39;impact et l&#39;urgence.</li></ul>
+  <div class="ru">💡 Инцидент = сломалось, чиним быстро; Проблема = корень повторяющихся сбоев; Запрос = плановая просьба (новый аккаунт); SLA = гарантированный срок решения.</div>
+</article>
+<h2>7. Dépannage (Troubleshooting) &amp; Linux (4 questions)</h2>
+<article class="qa">
+  <h3>41. Un utilisateur ne parvient plus à accéder à un site web. Quelle est ta démarche ? <span class="must">MUST</span></h3>
+  <ul><li>Approche méthodique <b>de bas en haut (modèle OSI)</b> :</li><li><b>Périmètre</b> : un seul utilisateur ou tout le service ? Un seul site ou tout Internet ?</li><li><b>Couches 1–2</b> : câble branché, voyant réseau, Wi-Fi connecté ?</li><li><b>Couche 3</b> (<code>ipconfig /all</code>) : IP valide (pas d&#39;APIPA <code>169.254.x.x</code>), passerelle et DNS présents ? Puis <code>ping &lt;passerelle&gt;</code>, puis <code>ping 8.8.8.8</code>.</li><li><b>Couche 7 (DNS &amp; Proxy)</b> : <code>nslookup &lt;domaine&gt;</code> pour tester le DNS, vérification du proxy navigateur et des règles de filtrage du pare-feu.</li></ul>
+  <div class="ru">💡 Масштаб (1 юзер или все?) → кабель/Wi-Fi → ipconfig /all (не 169.254!) → ping шлюз → ping 8.8.8.8 → nslookup (DNS) → прокси/файрвол.</div>
+</article>
+<article class="qa">
+  <h3>42. Un serveur Windows ne répond plus en RDP. Que vérifies-tu ? <span class="must">MUST</span></h3>
+  <ul><li><b>Réseau &amp; port 3389</b> : <code>ping &lt;IP&gt;</code> puis <code>Test-NetConnection &lt;IP&gt; -Port 3389</code>.</li><li><b>Accès alternatif</b> : console de l&#39;hyperviseur (<b>VMware / Hyper-V</b>) ou <b>iLO / iDRAC</b>.</li><li><b>Diagnostic local</b> : charge CPU/RAM/disque saturé, état du service <code>TermService</code>, profil pare-feu Windows (passé en <b>Public</b> ?), droits du groupe <em>Utilisateurs du Bureau à distance</em> et <b>Observateur d&#39;événements</b>.</li></ul>
+  <div class="ru">💡 Ping + Test-NetConnection -Port 3389 → вход через консоль VMware/Hyper-V/iLO → CPU/диск, служба TermService, профиль файрвола (не Public?), права и Event Viewer.</div>
+</article>
+<article class="qa">
+  <h3>43. Quelles commandes Linux (Ubuntu Server) utilises-tu pour diagnostiquer un serveur ? <span class="must">MUST</span></h3>
+  <ul><li><b>Services &amp; logs</b> : <code>systemctl status &lt;service&gt;</code>, <code>journalctl -u &lt;service&gt; -n 50</code> (et <code>/var/log/syslog</code>).</li><li><b>Réseau</b> : <code>ip a</code>, <code>ip r</code>, <code>ss -tulpn</code> (ports en écoute), <code>ping</code>, <code>dig</code>.</li><li><b>Ressources &amp; disque</b> : <code>df -h</code> (espace disque), <code>du -sh *</code>, <code>free -h</code> (RAM), <code>top</code> ou <code>htop</code> (CPU/processus).</li></ul>
+  <div class="ru">💡 Службы/логи: systemctl status, journalctl -u; Сеть: ip a, ss -tulpn, dig; Ресурсы: df -h, free -h, top/htop.</div>
+</article>
+<article class="qa">
+  <h3>44. Comment créer rapidement 60 utilisateurs Active Directory à partir d&#39;un fichier CSV ? <span class="must">MUST</span></h3>
+  <ul><li>Avec un <b>script PowerShell</b> :</li><li>On importe le fichier avec <code>Import-Csv</code>, on boucle sur chaque ligne (<code>foreach</code>), on génère le login et un mot de passe temporaire sécurisé (<code>ConvertTo-SecureString</code>), puis on appelle <code>New-ADUser</code> en ciblant la bonne <b>OU</b>.</li><li>On ajoute un test en mode <code>-WhatIf</code> d&#39;abord, une gestion d&#39;erreurs (<code>try/catch</code>) et un fichier de log.</li></ul>
+  <div class="ru">💡 PowerShell: Import-Csv → foreach → ConvertTo-SecureString → New-ADUser в нужную OU + сначала -WhatIf + try/catch и лог.</div>
+</article>
+<h2>8. Ton projet ENVEA, ton CV &amp; Questions RH (6 questions)</h2>
+<article class="qa">
+  <h3>45. Pitch de 30 secondes sur ton stage chez ENVEA (à connaître par cœur !) <span class="must">MUST</span></h3>
+  <ul><li>« Chez ENVEA (service R&amp;D à Bidart), dans le cadre d&#39;exigences clients liées à <b>NIS2</b>, les PC industriels Windows 11 IoT ne devaient plus tourner en administrateur.</li><li>L&#39;hypothèse initiale était un privilège Windows manquant, mais mes tests l&#39;ont réfutée : avec Process Monitor et en lisant le code, j&#39;ai trouvé les <b>deux causes réelles</b> — un manifeste exigeant l&#39;élévation et une bibliothèque demandant trop de droits sur le gestionnaire de services.</li><li>Après correction avec le développeur et <b>recette 20/20</b>, j&#39;ai verrouillé les exécutables via <b>ACL NTFS (616 → 0)</b>, automatisé le durcissement avec <b>19 scripts PowerShell rejouables</b>, livré une image <b>Sysprep/Clonezilla en 17 minutes</b> et participé à la supervision <b>AWS CloudWatch</b> ainsi qu&#39;à un banc de migration <b>Windows Server 2022 / Oracle 19c</b>. »</li></ul>
+  <div class="ru">💡 Чёткий 30-секундный питч ENVEA: требования NIS2 → опроверг гипотезу (manifest + SCM) → 20/20 тесты → 616→0 NTFS → 19 скриптов PS → 17 мин Clonezilla + AWS/Win2022.</div>
+</article>
+<article class="qa">
+  <h3>46. « Présentez-vous » (Pitch global 60 secondes) <span class="must">MUST</span></h3>
+  <ul><li>« Bonjour, je m&#39;appelle <b>Georges Gulua</b>. J&#39;ai débuté en informatique comme <b>technicien support</b> chez un fournisseur d&#39;accès à Internet, puis j&#39;ai travaillé un an comme <b>développeur backend Python</b>.</li><li>J&#39;ai ensuite choisi de revenir vers l&#39;infrastructure et la sécurité : en 2026, j&#39;ai obtenu le <b>titre professionnel AIS (Bac+3, RNCP niveau 6)</b> au GRETA CFA Aquitaine, avec un stage de 12 semaines chez <b>ENVEA</b> à Bidart où j&#39;ai sécurisé des PC industriels Windows 11 IoT et automatisé leur déploiement en PowerShell.</li><li>Aujourd&#39;hui, je suis disponible immédiatement et je recherche un poste d&#39;<b>Administrateur Systèmes et Réseaux</b> ou <b>Technicien N2/N3</b> pour apporter de la rigueur en exploitation, réseaux et sécurité. »</li></ul>
+  <div class="ru">💡 Поддержка у провайдера → 1 год Python → диплом AIS Bac+3 + стажировка ENVEA (Windows/PowerShell/NIS2) → ищу Admin Sys / N2-N3, готов сразу.</div>
+</article>
+<article class="qa">
+  <h3>47. « Il y a des trous sur votre CV (2019–2022 et 2024–2025). Qu&#39;avez-vous fait ? » <span class="must">MUST</span></h3>
+  <ul><li>« De <b>2019 à 2023</b>, j&#39;ai suivi des études supérieures (niveau Bachelor) dans un domaine hors informatique — je ne l&#39;ai pas mis sur le CV pour rester ciblé IT — puis je suis revenu à l&#39;informatique chez <b>INTEK</b>.</li><li>En <b>2024 et 2025</b>, je me suis installé en France, j&#39;ai appris le français de façon intensive et j&#39;ai travaillé pour financer mon installation avant d&#39;intégrer la formation AIS à temps plein en 2026. »</li></ul>
+  <div class="ru">💡 Спокойно в 2 фразы без оправданий: 2019–2023 диплом вне IT → INTEK; 2024–2025 переезд во Францию, интенсивный французский и работа до AIS.</div>
+</article>
+<article class="qa">
+  <h3>48. « Pourquoi passer du développement Python à l&#39;administration systèmes ? » <span class="must">MUST</span></h3>
+  <ul><li>« Mon premier métier était déjà le support et la maintenance. En développement, j&#39;aimais coder mais je voulais comprendre et sécuriser tout ce qui fait tourner l&#39;application : <b>les serveurs, le réseau, les droits et la sécurité</b>.</li><li>Mon passé dev est un vrai atout en infra : chez ENVEA, c&#39;est justement en lisant le code et les manifestes que j&#39;ai trouvé la cause du blocage et automatisé la configuration en PowerShell. »</li></ul>
+  <div class="ru">💡 Всегда тянуло к серверам, сетям и безопасности (первая работа была саппорт); а опыт кода — огромный плюс для автоматизации и диагностики (пример ENVEA).</div>
+</article>
+<article class="qa">
+  <h3>49. « Pourquoi ne pas être resté chez ENVEA ? Et quel est votre niveau réel sur M365 et VMware ? » <span class="must">MUST</span></h3>
+  <ul><li><b>ENVEA</b> : « L&#39;équipe R&amp;D à Bidart avait un besoin ouvert sur un poste senior DevSecOps confirmé (5+ ans), pas sur un poste junior infra. Mon tuteur était très satisfait de mon stage — j&#39;ai son attestation et nous sommes restés en contact. »</li><li><b>M365 &amp; VMware (honnêteté)</b> : « J&#39;ai pratiqué la virtualisation et Veeam en formation/labo et je maîtrise l&#39;architecture et l&#39;administration de base (ESXi, vCenter, vMotion, Hyper-V, Entra ID, MFA, licences, boîtes partagées). Je n&#39;ai pas encore géré un gros cluster ou tenant en production, mais avec mon socle AD/Windows je monte vite en autonomie. »</li></ul>
+  <div class="ru">💡 По ENVEA — честный факт (у них открыт сеньор 5+ лет DevSecOps, наставник доволен). По M365/VMware — честно: теория + лаба + база AD, быстро войду в прод.</div>
+</article>
+<article class="qa">
+  <h3>50. Salaire, Permis B et 3 questions fortes à poser au recruteur en fin d&#39;entretien <span class="must">MUST</span></h3>
+  <ul><li><b>Salaire &amp; mobilité</b> : « Je suis disponible immédiatement. Mes prétentions se situent entre <b>31 et 38 k€ brut annuel</b> selon le périmètre et la localisation. Le permis B est en cours et je suis autonome en transports en commun. »</li><li><b>Question 1</b> : « À quoi ressembleront les trois premiers mois sur le poste, et quels seront les indicateurs de réussite ? »</li><li><b>Question 2</b> : « Quelle est la répartition entre le support quotidien (Run) et les projets d&#39;infrastructure / sécurité (Build) ? »</li><li><b>Question 3</b> : « Quelles sont les prochaines étapes du processus et sous quel délai puis-je espérer un retour ? »</li></ul>
+  <div class="ru">💡 31–38 k€ brut annuel (Pays Basque ~31–34k, Paris ~34–38k); права в процессе, уверенно езжу на транспорте; в конце обязательно задай 2–3 вопроса!</div>
+</article>
+
+</div>
+</body>
+</html>

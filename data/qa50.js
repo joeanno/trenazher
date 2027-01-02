@@ -4,17 +4,19 @@ globalThis.TQA50 = [
   // ================= 1. RÉSEAUX & PARE-FEU (10) =================
   {
     id: 'q01', cat: 'net', prio: 1,
-    q: '1. Sur quelles couches du modèle OSI travaillent un switch, un routeur, un pare-feu et DNS ?',
+    q: '1. Quelles sont les 7 couches du modèle OSI ? Où travaillent un switch, un routeur, un pare-feu et DNS ?',
     a: [
-      '**Couche 1 (Physique)** : câbles RJ45, fibre optique, signaux électriques.',
-      '**Couche 2 (Liaison)** : Switch, Ethernet, adresses MAC, VLAN, ARP.',
-      '**Couche 3 (Réseau)** : Routeur, adresses IP, routage (OSPF), ICMP.',
-      '**Couche 4 (Transport)** : TCP, UDP, numéros de ports.',
-      '**Couche 7 (Application)** : DNS, HTTP/HTTPS, SSH, RDP.',
-      '*Note* : un pare-feu nouvelle génération (ex. Stormshield SNS) filtre de la couche 3 à la couche 7.'
+      '**Couche 1 (Physique)** : câbles RJ45, fibre optique, ondes Wi-Fi, signaux électriques (bits).',
+      '**Couche 2 (Liaison)** : **Switch**, Ethernet, adresses **MAC**, VLAN, ARP (trames).',
+      '**Couche 3 (Réseau)** : **Routeur**, adresses **IP**, routage (OSPF), ICMP (paquets).',
+      '**Couche 4 (Transport)** : **TCP**, **UDP**, numéros de ports (segments).',
+      '**Couche 5 (Session)** : ouverture, maintien et fermeture des sessions (ex. RPC, sessions VPN).',
+      '**Couche 6 (Présentation)** : formatage, encodage et chiffrement des données (ex. TLS/SSL, UTF-8, JSON).',
+      '**Couche 7 (Application)** : services réseau utilisés par les logiciels — **DNS**, HTTP/HTTPS, SSH, RDP, SMB.',
+      '*Note* : un pare-feu nouvelle génération (NGFW, ex. Stormshield SNS) filtre de la couche 3 à la couche 7.'
     ],
-    ru: 'L1 кабель → L2 Switch/MAC/VLAN/ARP → L3 Роутер/IP/OSPF → L4 TCP/UDP/порты → L7 DNS/HTTPS/SSH/RDP; NGFW работает на L3–L7.',
-    say: "Couche 1 physique : câbles RJ45 et fibre. Couche 2 liaison : switch, adresses MAC, VLAN et ARP. Couche 3 réseau : routeur, adresses IP, OSPF et ICMP. Couche 4 transport : TCP, UDP et ports. Couche 7 application : DNS, HTTP, HTTPS, SSH et RDP. Un pare-feu nouvelle génération comme Stormshield filtre de la couche 3 à la couche 7."
+    ru: 'Все 7 уровней: 1 Физический (кабель/биты) → 2 Канальный (Switch/MAC/VLAN/ARP) → 3 Сетевой (Роутер/IP/OSPF) → 4 Транспортный (TCP/UDP/порты) → 5 Сеансовый (сессии) → 6 Представления (TLS/кодировка) → 7 Прикладной (DNS/HTTPS/SSH/RDP). NGFW = L3–L7.',
+    say: "Les 7 couches du modèle OSI sont : Couche 1 physique pour les câbles RJ45, la fibre et le Wi-Fi. Couche 2 liaison pour le switch, les adresses MAC, les VLAN et ARP. Couche 3 réseau pour le routeur, les adresses IP, OSPF et ICMP. Couche 4 transport pour TCP, UDP et les ports. Couche 5 session pour la gestion des sessions réseau. Couche 6 présentation pour l'encodage et le chiffrement comme TLS. Couche 7 application pour DNS, HTTP, HTTPS, SSH, RDP et SMB. Un pare-feu nouvelle génération comme Stormshield filtre de la couche 3 à la couche 7."
   },
   {
     id: 'q02', cat: 'net', prio: 1,
