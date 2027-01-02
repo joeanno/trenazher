@@ -9,6 +9,7 @@ const ALL = C.ORDER.slice(); // все модули в порядке курса
 const TH = globalThis.TT || {}; // конспекты модулей из data/theory*.js
 const CASES = globalThis.TC || []; // кейсы-тикеты N2 из data/cases.js
 const BLITZ = globalThis.TB || []; // блиц команд и портов из data/blitz.js
+const QA50 = globalThis.TQA50 || []; // топ-50 вопросов и ответов FR из data/qa50.js
 const mname = m => NO[m] + '. ' + MODS[m];
 const lenLabel = n => n >= 60 ? n / 60 + ' ч' : n + ' мин';
 
@@ -22,7 +23,7 @@ const PT = assignBlocks(CARDS, TH); // разобранные мини-блок�
 const modBlocks = m => (PT[m] && PT[m].blocks) || [];
 
 // ---------- состояние ----------
-const fresh = () => ({ v: 1, cards: {}, days: {}, ms: {}, th: {}, cases: {}, plan: {}, labs: {}, set: JSON.parse(JSON.stringify(DEFAULTS)), su: 0, ra: 0 });
+const fresh = () => ({ v: 1, cards: {}, days: {}, ms: {}, th: {}, cases: {}, plan: {}, labs: {}, qa50: {}, set: JSON.parse(JSON.stringify(DEFAULTS)), su: 0, ra: 0 });
 // Настройки из старых версий получают новые модули включёнными.
 function migrateSet(set) {
   if ((set.mv || 1) < 2) { set.mods = (set.mods || []).concat(NEWMODS.filter(m => m <= 29 && !(set.mods || []).includes(m))); set.mv = 2; }
@@ -34,7 +35,7 @@ const setFrom = x => migrateSet(Object.assign(JSON.parse(JSON.stringify(DEFAULTS
 function load() {
   let s = null; try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { s = null; }
   const f = fresh(); if (!s || typeof s !== 'object') return f;
-  s.cards = s.cards || {}; s.days = s.days || {}; s.ms = s.ms || {}; s.th = s.th || {}; s.cases = s.cases || {}; s.plan = s.plan || {}; s.labs = s.labs || {}; s.set = s.set ? setFrom(s.set) : f.set; s.su = s.su || 0; s.ra = s.ra || 0;
+  s.cards = s.cards || {}; s.days = s.days || {}; s.ms = s.ms || {}; s.th = s.th || {}; s.cases = s.cases || {}; s.plan = s.plan || {}; s.labs = s.labs || {}; s.qa50 = s.qa50 || {}; s.set = s.set ? setFrom(s.set) : f.set; s.su = s.su || 0; s.ra = s.ra || 0;
   return s;
 }
 let S = load();
@@ -50,7 +51,7 @@ const stOf = id => S.cards[id];
 const isNewSt = st => !st || st.s === 0;
 
 let SES = null, TIMER = 0, OTIMER = 0, OLEFT = 45;
-const UI = { len: S.set.sessMin, mode: 'lesson', thFilter: 'all', blCat: 'all', blChoice: true };
+const UI = { len: S.set.sessMin, mode: 'lesson', thFilter: 'all', blCat: 'all', blChoice: true, qaCat: 'all', qaOpenAll: false };
 
 // ---------- озвучка FR (Web Speech API) и таймер 45 сек ----------
 let spkBtn = null;
@@ -162,15 +163,28 @@ function nextBlockAfter(m, blkIdx) {
 }
 
 // ---------- навигация ----------
-const VIEWS = ['train', 'theory', 'plan', 'cheat', 'progress', 'cards', 'prefs', 'howto'];
+const VIEWS = ['train', 'theory', 'plan', 'qa50', 'cheat', 'progress', 'cards', 'prefs', 'howto'];
 function route() {
-  const h = location.hash.slice(1), v = VIEWS.includes(h) ? h : 'train';
+  const h = location.hash.slice(1);
+  // Прямые ссылки на запуск режимов (для нулевой страницы START_HERE.html)
+  if (h === 'cv' || h === 'exam' || h === 'blitz' || h === 'cases') {
+    stopSpeak();
+    for (const x of VIEWS) $('#v-' + x).hidden = x !== 'train';
+    $$('nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#train'));
+    if (h === 'cv') { S.set.mods = CV_MODS.slice(); touchSet(); UI.mode = 'lesson'; startSession('lesson', UI.len); }
+    else if (h === 'exam') { UI.mode = 'exam'; startSession('exam', 15); }
+    else if (h === 'blitz') { UI.mode = 'blitz'; startSession('blitz', UI.len); }
+    else if (h === 'cases') { UI.mode = 'cases'; startSession('cases', UI.len); }
+    return;
+  }
+  const v = VIEWS.includes(h) ? h : 'train';
   stopSpeak();
   for (const x of VIEWS) $('#v-' + x).hidden = x !== v;
   $$('nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + v));
   if (v === 'train') { if (!SES) showHome(); }
   else if (v === 'theory') renderTheoryList();
   else if (v === 'plan') renderPlan();
+  else if (v === 'qa50') renderQa50();
   else if (v === 'progress') renderProgress();
   else if (v === 'cards') renderCards(true);
   else if (v === 'prefs') renderPrefs();
@@ -894,6 +908,7 @@ function mergeIn(x) {
   for (const id in (x.cases || {})) if (!S.cases[id]) S.cases[id] = x.cases[id];
   for (const d in (x.plan || {})) if (!S.plan[d]) S.plan[d] = x.plan[d];
   for (const l in (x.labs || {})) if (!S.labs[l]) S.labs[l] = x.labs[l];
+  for (const q in (x.qa50 || {})) if (!S.qa50[q]) S.qa50[q] = x.qa50[q];
   return n;
 }
 function mergeTh(th) { let ch = false; for (const m in (th || {})) if (!S.th[m]) { S.th[m] = th[m]; ch = true; } return ch; }
@@ -945,13 +960,13 @@ function flushSoon() { if (GS && GS.on()) GS.sync(); }
 function pack() {
   const c = {}; for (const id in S.cards) c[id] = enc(S.cards[id]);
   const set = Object.assign({}, S.set); delete set.voice; // голос у каждого устройства свой
-  return { app: 'ais-trainer', v: 2, c, days: S.days, set, su: S.su || 0, ra: S.ra || 0, ms: S.ms, th: S.th, cases: S.cases, plan: S.plan, labs: S.labs };
+  return { app: 'ais-trainer', v: 2, c, days: S.days, set, su: S.su || 0, ra: S.ra || 0, ms: S.ms, th: S.th, cases: S.cases, plan: S.plan, labs: S.labs, qa50: S.qa50 };
 }
 function mergeRemote(x) {
   if (!x || x.app !== 'ais-trainer' || !x.c) return false;
   const before = JSON.stringify(S), cards = {};
   for (const id in x.c) cards[id] = dec(x.c[id]);
-  mergeIn({ cards, days: x.days, set: x.set ? Object.assign({}, x.set, { voice: S.set.voice }) : null, su: x.su, ra: x.ra, ms: x.ms, th: x.th, cases: x.cases, plan: x.plan, labs: x.labs });
+  mergeIn({ cards, days: x.days, set: x.set ? Object.assign({}, x.set, { voice: S.set.voice }) : null, su: x.su, ra: x.ra, ms: x.ms, th: x.th, cases: x.cases, plan: x.plan, labs: x.labs, qa50: x.qa50 });
   if (!S.set.voice) delete S.set.voice;
   return JSON.stringify(S) !== before;
 }
@@ -1418,6 +1433,75 @@ $('#exs-fix').onclick = () => {
   else if (f.t === 'subnet') { UI.mode = 'subnet'; startSession('subnet', UI.len); }
 };
 $('#ch-exam').onclick = () => { UI.mode = 'exam'; location.hash = '#train'; startSession('exam', 15); };
+
+// ---------- Топ-50 вопросов FR (самопроверка + озвучка + печать) ----------
+const QA_CATS = [
+  ['all', 'Все (50)'], ['net', 'Сети (10)'], ['ad', 'AD / Win (9)'], ['m365', 'M365 / Entra (4)'],
+  ['virt', 'VMware / Veeam (4)'], ['sec', 'ИБ / NIS2 (7)'], ['cloud', 'AWS / ITIL (6)'],
+  ['ops', 'Linux / Трабл. (4)'], ['rh', 'CV и RH (6)']
+];
+const QA_CAT_MAP = Object.fromEntries(QA_CATS.map(([k, v]) => [k, v.replace(/\s*\(\d+\)$/, '')]));
+const OPEN_QA = new Set();
+function renderQa50() {
+  const list = QA50 || [];
+  const doneN = list.filter(x => !!S.qa50[x.id]).length;
+  const pct = list.length ? Math.round(doneN / list.length * 100) : 0;
+  $('#qa-prog-txt').textContent = 'Уверенно отвечаю: ' + doneN + ' из ' + list.length + ' (' + pct + '%)';
+  $('#qa-prog i').style.width = pct + '%';
+  $('#qa-toggle-all').textContent = UI.qaOpenAll ? '🙈 Скрыть все ответы' : '👁 Показать все ответы';
+  $('#qa-cats').innerHTML = QA_CATS.map(([k, lab]) =>
+    '<button type="button" class="bstep' + (k === UI.qaCat ? ' on' : '') + '" data-qcat="' + k + '">' + esc(lab) + '</button>'
+  ).join('');
+  const q = C.norm($('#qa-q').value), st = $('#qa-st').value;
+  const shown = list.filter(item => {
+    if (UI.qaCat !== 'all' && item.cat !== UI.qaCat) return false;
+    const isOk = !!S.qa50[item.id];
+    if (st === 'todo' && isOk) return false;
+    if (st === 'ok' && !isOk) return false;
+    if (st === 'p1' && item.prio !== 1) return false;
+    if (q) {
+      const hay = C.norm(item.q + ' ' + item.a.join(' ') + ' ' + item.ru);
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  $('#qa-shown-txt').textContent = 'Показано: ' + shown.length + ' из ' + list.length;
+  $('#qa-list').innerHTML = shown.length ? shown.map(item => {
+    const isOk = !!S.qa50[item.id], isOpen = UI.qaOpenAll || OPEN_QA.has(item.id);
+    const bullets = '<ul>' + item.a.map(line => '<li>' + fmt(line) + '</li>').join('') + '</ul>';
+    return '<details class="qa-card' + (isOk ? ' ok' : '') + '" data-qid="' + esc(item.id) + '"' + (isOpen ? ' open' : '') + '>' +
+      '<summary><span class="qa-q">' + esc(item.q) + '</span><span class="qa-tags">' +
+      (item.prio === 1 ? '<span class="qa-tag p1">🔥 Must</span>' : '') +
+      '<span class="qa-tag">' + esc(QA_CAT_MAP[item.cat] || item.cat) + '</span>' +
+      (isOk ? '<span class="qa-tag done">✓ Знаю</span>' : '') +
+      '</span></summary>' +
+      '<div class="qa-body">' +
+      '<div style="margin-bottom:6px"><button type="button" class="spk" data-spk="' + esc(item.say) + '">🔊 Прослушать FR</button></div>' +
+      bullets +
+      '<div class="qa-ru"><b>💡 Суть:</b> ' + esc(item.ru) + '</div>' +
+      '<div class="qa-foot"><button type="button" class="' + (isOk ? 'ghost' : 'act') + '" data-qmark="' + esc(item.id) + '" style="min-height:38px;padding:6px 13px;font-size:14px">' +
+      (isOk ? '🔁 Вернуть на повторение' : '✅ Отвечаю уверенно') + '</button></div>' +
+      '</div></details>';
+  }).join('') : '<p class="mute" style="padding:16px 0">По этому фильтру вопросов нет — попробуй сбросить поиск или статус.</p>';
+}
+$('#qa-cats').addEventListener('click', e => { const b = e.target.closest('[data-qcat]'); if (!b) return; UI.qaCat = b.dataset.qcat; renderQa50(); });
+$('#qa-q').addEventListener('input', renderQa50);
+$('#qa-st').addEventListener('change', renderQa50);
+$('#qa-toggle-all').onclick = () => { UI.qaOpenAll = !UI.qaOpenAll; if (!UI.qaOpenAll) OPEN_QA.clear(); renderQa50(); };
+$('#qa-print').onclick = () => {
+  const prev = UI.qaOpenAll; UI.qaOpenAll = true; renderQa50();
+  setTimeout(() => { window.print(); UI.qaOpenAll = prev; renderQa50(); }, 100);
+};
+$('#qa-list').addEventListener('click', e => {
+  const b = e.target.closest('[data-qmark]'); if (!b) return;
+  const id = b.dataset.qmark;
+  if (S.qa50[id]) delete S.qa50[id]; else S.qa50[id] = Date.now();
+  save(); markDirty(); renderQa50();
+});
+$('#qa-list').addEventListener('toggle', e => {
+  const d = e.target; if (!d.matches || !d.matches('details[data-qid]')) return;
+  if (d.open) OPEN_QA.add(d.dataset.qid); else OPEN_QA.delete(d.dataset.qid);
+}, true);
 
 // ---------- план на 14 дней + 10 практик руками ----------
 const OPEN_LABS = new Set(['l01']);

@@ -254,6 +254,28 @@ details.inline-th.fb-th{margin:12px 0 4px;background:var(--card)}
 .ex-zones{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:14px 0}
 .ex-z{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--soft);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14.5px}
 .ex-z.ok{border-color:color-mix(in srgb,var(--ok) 55%,var(--line))}.ex-z.bad{border-color:color-mix(in srgb,var(--red) 55%,var(--line))}
+/* Топ-50 вопросов FR */
+.qa-card{border:1px solid var(--line);border-radius:12px;margin:9px 0;background:var(--card);overflow:hidden}
+.qa-card.ok{border-color:color-mix(in srgb,var(--ok) 55%,var(--line));background:color-mix(in srgb,var(--ok) 4%,var(--card))}
+.qa-card summary{cursor:pointer;padding:13px 16px;font-weight:600;font-size:15.5px;line-height:1.45;list-style:none;display:flex;align-items:flex-start;gap:10px;justify-content:space-between}
+.qa-card summary::-webkit-details-marker{display:none}
+.qa-card summary .qa-q{flex:1}
+.qa-card summary .qa-tags{display:flex;gap:6px;align-items:center;flex-wrap:wrap;flex:none}
+.qa-tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--mute);white-space:nowrap}
+.qa-tag.p1{color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--card))}
+.qa-tag.done{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--card))}
+.qa-body{border-top:1px solid var(--line);padding:12px 16px 14px;background:color-mix(in srgb,var(--soft) 45%,var(--card))}
+.qa-body ul{margin:6px 0 10px;padding-left:20px;font-size:15px;line-height:1.58}
+.qa-body li{margin:5px 0}
+.qa-ru{font-size:14px;color:var(--mute);background:var(--card);border-left:3px solid var(--ok);padding:7px 11px;border-radius:0 8px 8px 0;margin:8px 0 10px}
+.qa-foot{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+@media print{
+  claude-header,.btns,.filters,.bsteps,#qa-tools,.spk,.qa-foot button,#toast{display:none!important}
+  body{background:#fff!important;color:#111!important;font-size:11pt}
+  main{max-width:none;padding:0}
+  .qa-card{break-inside:avoid;border:1px solid #ccc;margin:6px 0}
+  .qa-body{background:#fff!important}
+}
 .bprog{height:6px;border-radius:4px;background:var(--line);overflow:hidden;margin:8px 0 4px}
 .bprog i{display:block;height:100%;background:var(--blue);transition:width .2s}
 details.tmod{border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--card)}
@@ -316,6 +338,7 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
     <a href="#train" class="on">Тренировка</a>
     <a href="#theory">Курс и теория</a>
     <a href="#plan">План (14 дн)</a>
+    <a href="#qa50">🇫🇷 50 вопросов</a>
     <a href="#cheat">⚡ До звонка</a>
     <a href="#progress">Прогресс</a>
     <a href="#cards">Карточки</a>
@@ -341,7 +364,7 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
           <span class="small mute" style="display:block">Разбор всех технологий и строк твоего резюме (ENVEA, Sysprep, RODC, Stormshield, AWS, M365, VMware, Nagios, Rsyslog, Ansible, GLPI) + личные ответы RH по-французски.</span>
           <div class="bprog" id="cv-prog"><i style="width:0%"></i></div>
           <span class="small mute" id="cv-note"></span>
-          <div class="btns"><button class="act" id="cv-go" style="min-height:44px;padding:9px 16px;font-size:15px">Учить моё CV →</button><button class="ghost" id="cv-open" style="min-height:44px;padding:8px 14px;font-size:14px">Открыть конспект по CV</button><a href="#cheat" class="ghost" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit;min-height:44px;padding:8px 14px;font-size:14px">⚡ За 5 мин до звонка</a></div>
+          <div class="btns"><button class="act" id="cv-go" style="min-height:44px;padding:9px 16px;font-size:15px">Учить моё CV →</button><a href="#qa50" class="ghost" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit;min-height:44px;padding:8px 14px;font-size:14px">🇫🇷 Топ-50 вопросов FR</a><a href="#cheat" class="ghost" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit;min-height:44px;padding:8px 14px;font-size:14px">⚡ За 5 мин до звонка</a><button class="ghost" id="cv-open" style="min-height:44px;padding:8px 14px;font-size:14px">Конспект по CV</button></div>
         </div>
         <div class="cur" id="cur" hidden>
           <span class="k">Следующий шаг по плану</span>
@@ -508,6 +531,31 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
     <div class="bprog" id="lb-prog" style="margin:0 0 14px"><i style="width:0%;background:var(--ok)"></i></div>
     <div id="lb-list"></div>
   </div>
+</section>
+
+<section id="v-qa50" hidden>
+  <h1>🇫🇷 Топ-50 вопросов к собеседованию (FR)</h1>
+  <p class="mute" style="max-width:76ch">Короткие, чёткие эталонные ответы на 20–30 секунд по всем темам твоего CV (Сети, AD, M365, VMware/Hyper-V, Veeam, Безопасность/NIS2, AWS, Linux, ITIL и RH). По умолчанию ответы скрыты: прочитай вопрос → ответь вслух → раскрой эталон и нажми <b>🔊 FR</b>.</p>
+  <div class="panel" style="margin:12px 0 14px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><b id="qa-prog-txt">Уверенно отвечаю: 0 из 50</b><span class="small mute" id="qa-shown-txt"></span></div>
+    <div class="bprog" id="qa-prog" style="margin:10px 0 4px"><i style="width:0%;background:var(--ok)"></i></div>
+    <div class="btns" id="qa-tools" style="margin:10px 0 0">
+      <button type="button" class="ghost" id="qa-toggle-all">👁 Показать все ответы</button>
+      <button type="button" class="ghost" id="qa-print">🖨 Печать / PDF</button>
+      <a href="#cheat" class="ghost" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit">⚡ За 5 мин до звонка</a>
+    </div>
+  </div>
+  <div class="bsteps" id="qa-cats"></div>
+  <div class="filters">
+    <input id="qa-q" type="search" placeholder="Поиск по вопросу или термину (VLAN, GPO, Entra, Veeam, NIS2, ENVEA…)" aria-label="Поиск">
+    <select id="qa-st" aria-label="Фильтр">
+      <option value="all">Все вопросы</option>
+      <option value="todo">🔁 Ещё повторить</option>
+      <option value="ok">✅ Отвечаю уверенно</option>
+      <option value="p1">🔥 Только Must-Know</option>
+    </select>
+  </div>
+  <div id="qa-list"></div>
 </section>
 
 <section id="v-cheat" hidden>
@@ -766,6 +814,7 @@ main{padding-left:max(16px,calc(4vw + 12px),env(safe-area-inset-left));padding-r
 <script src="data/glossary.js"></script>
 <script src="data/cases.js"></script>
 <script src="data/blitz.js"></script>
+<script src="data/qa50.js"></script>
 <script src="core.js"></script>
 <script src="data/m01.js"></script>
 <script src="data/m02.js"></script>
