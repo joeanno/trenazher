@@ -546,7 +546,7 @@ function show(c) {
   } else if (kind === 'q') {
     stopOralTimer(); OLEFT = 45;
     A.innerHTML = '<div class="otimer" id="otimer"><b id="ot-val">0:45</b><button type="button" id="ot-go">🎤 Ответить вслух (45 сек)</button><span class="mute" id="ot-st">Тренировка устного ответа (30–45 сек)</span></div>' +
-      '<textarea id="ta" rows="6" placeholder="Напиши тезисами или проговори вслух с таймером выше. Ctrl+Enter — показать эталон."></textarea><div class="btns"><button class="act" id="reveal">Показать эталон</button><button class="ghost" id="skipw">Не знаю</button></div>';
+      '<textarea id="ta" rows="5" placeholder="Можно не писать, а просто ответить вслух — потом нажми «Я ответил — показать эталон»."></textarea><div class="btns"><button class="act" id="reveal">Я ответил — показать эталон</button><button class="ghost" id="skipw">Не знаю</button></div>';
     setTimeout(() => { const t = $('#ta'); if (t && matchMedia('(min-width:700px)').matches) t.focus(); }, 30);
   }
 }
@@ -724,22 +724,36 @@ function reveal(skip) {
   if (SES.done) return;
   stopOralTimer();
   const c = SES.data, text = skip ? '' : ($('#ta') ? $('#ta').value : '');
+  const spokenOnly = !skip && !text.trim();
   SES.your = text;
+  SES.oralSpoken = spokenOnly;
   const ta = $('#ta'); if (ta) ta.readOnly = true;
   $('#reveal').disabled = true; $('#skipw').disabled = true;
   const hits = c.kp.map(k => kpHit(k, text));
   const frBtn = isMostlyFr(c.ans) ? '<div style="margin-bottom:8px"><button type="button" class="spk" data-spk="' + esc(c.ans) + '">🔊 Прослушать ответ по-французски</button></div>' : '';
-  done(false, '<p class="verdict">Эталон</p><div class="model">' + frBtn + fmt(c.ans) + '</div>' +
-    (c.kp.length ? '<p><b>Ключевые пункты.</b> ' + (text.trim() ? 'Отмечены те, что нашлись в твоём ответе. Поправь галочки, если тренажёр ошибся.' : 'Отметь пункты, которые ты бы назвал.') + '</p><div class="kp" id="kp">' +
-      c.kp.map((k, i) => '<label><input type="checkbox" data-k="' + i + '"' + (hits[i] ? ' checked' : '') + '><span>' + fmt(k.t) + '</span></label>').join('') + '</div><p id="kp-score" class="small"></p>' : ''), 'oral');
-  oralScore();
+  const kpIntro = skip
+    ? 'Ты нажал «Не знаю» — прочитай эталон и жми «Снова».'
+    : (spokenOnly ? 'Ответил вслух? Сверься с эталоном: отметь пункты или сразу жми <b>Хорошо / Легко</b> ниже (любая кнопка кроме «Снова» засчитает ответ!).' : 'Отмечены пункты, найденные в тексте. Поправь галочки или сразу оцени себя ниже.');
+  done(false, '<p class="verdict">Эталон для самопроверки</p><div class="model">' + frBtn + fmt(c.ans) + '</div>' +
+    (c.kp.length ? '<p><b>Ключевые пункты.</b> ' + kpIntro + '</p><div class="kp" id="kp">' +
+      c.kp.map((k, i) => '<label><input type="checkbox" data-k="' + i + '"' + (hits[i] ? ' checked' : '') + '><span>' + fmt(k.t) + '</span></label>').join('') +
+      '</div><div style="margin:6px 0"><button type="button" class="ghost" id="kp-all" style="min-height:34px;padding:4px 10px;font-size:13px">✓ Отметить все пункты</button></div><p id="kp-score" class="small"></p>' : ''), 'oral');
+  oralScore(skip);
 }
-function oralScore() {
+function oralScore(fromSkip) {
   const boxes = $$('#kp input'), n = boxes.length, k = boxes.filter(b => b.checked).length;
-  const r = n ? k / n : 0, rec = r >= 0.85 ? 3 : r >= 0.5 ? 2 : 1;
-  SES.res = r >= 0.5;
-  $('#fb').className = 'fb ' + (r >= 0.85 ? 'ok' : r >= 0.5 ? 'mid' : 'bad');
-  const fbt = $('#fb .fb-th'); if (fbt && r < 0.5) fbt.open = true;
+  // Если отвечал вслух (поле пустое, не «Не знаю») и ещё не трогал галочки — не красим в красный и рекомендуем «Хорошо» (3)
+  if (SES.oralSpoken && !fromSkip && k === 0) {
+    SES.res = true;
+    $('#fb').className = 'fb oral';
+    if ($('#kp-score')) $('#kp-score').textContent = 'Оцени себя сам по эталону: «Снова» = ошибка, «Трудно / Хорошо / Легко» = засчитано верно.';
+    showGrades(3, true);
+    return;
+  }
+  const r = n ? k / n : 0, rec = fromSkip ? 1 : (r >= 0.85 ? 3 : r >= 0.5 ? 2 : 1);
+  SES.res = !fromSkip && r >= 0.5;
+  $('#fb').className = 'fb ' + (fromSkip ? 'bad' : (r >= 0.85 ? 'ok' : r >= 0.5 ? 'mid' : 'bad'));
+  const fbt = $('#fb .fb-th'); if (fbt && (fromSkip || r < 0.5)) fbt.open = true;
   if ($('#kp-score')) $('#kp-score').textContent = 'Покрыто ' + k + ' из ' + n + ' пунктов (' + Math.round(r * 100) + '%). Предлагаемая оценка: ' + ['', 'Снова', 'Трудно', 'Хорошо'][rec] + '.';
   showGrades(rec, true);
 }
@@ -748,7 +762,8 @@ function oralScore() {
 function grade(g) {
   if (!SES || !SES.done || SES.graded) return;
   SES.graded = true;
-  const c = SES.cur, now = Date.now(), st = stOf(c.id), isNew = isNewSt(st), ok = !!SES.res && g !== 1;
+  // В устных вопросах собеседования ('q') решение всегда за тобой: Трудно/Хорошо/Легко = верно, Снова = ошибка
+  const c = SES.cur, now = Date.now(), st = stOf(c.id), isNew = isNewSt(st), ok = SES.kind === 'q' ? g !== 1 : (!!SES.res && g !== 1);
   S.cards[c.id] = applies(st, g, now) ? sched(st, g, now, S.set, true) : Object.assign({}, st, { r: st.r + 1, t: now });
   const d = day(today()), ms = Math.min(now - SES.shownAt, 5 * MIN);
   d.n++; if (ok) d.ok++; d.ms += ms; if (isNew) d.nw++;
@@ -1292,7 +1307,7 @@ function drawExamQuestion() {
     OLEFT = 45;
     B.innerHTML = '<div class="q">' + fmt(d.q) + '</div>' +
       '<div class="otimer" id="otimer"><b id="ot-val">0:45</b><button type="button" id="ot-go">🎤 Ответить вслух (45 сек)</button><span class="mute" id="ot-st">Ответь вслух или тезисами (без подсказок)</span></div>' +
-      '<textarea id="ex-ta" rows="5" placeholder="Тезисы ответа (или проговори вслух с таймером выше)"></textarea><div class="btns"><button class="act" id="ex-rev">Показать эталон</button><button class="ghost" id="ex-skip">Не знаю</button></div>';
+      '<textarea id="ex-ta" rows="4" placeholder="Можно ответить вслух и нажать «Я ответил — показать эталон»"></textarea><div class="btns"><button class="act" id="ex-rev">Я ответил — показать эталон</button><button class="ghost" id="ex-skip">Не знаю</button></div>';
   }
 }
 function drawExamCaseStep() {
@@ -1401,11 +1416,13 @@ $('#exam-box').addEventListener('click', e => {
     const hits = c.kp.map(k => kpHit(k, text));
     const frBtn = isMostlyFr(c.ans) ? '<div style="margin-bottom:8px"><button type="button" class="spk" data-spk="' + esc(c.ans) + '">🔊 Прослушать FR</button></div>' : '';
     const fb = $('#ex-fb'); fb.hidden = false; fb.className = 'fb oral';
-    fb.innerHTML = '<p class="verdict">Эталон (отметь пункты, которые ты назвал)</p><div class="model">' + frBtn + fmt(c.ans) + '</div>' +
+    fb.innerHTML = '<p class="verdict">Эталон (оцени свой ответ)</p><div class="model">' + frBtn + fmt(c.ans) + '</div>' +
       '<div class="kp" id="ex-kp">' + c.kp.map((k, i) => '<label><input type="checkbox" data-ek="' + i + '"' + (hits[i] ? ' checked' : '') + '><span>' + fmt(k.t) + '</span></label>').join('') + '</div>' +
-      '<div class="btns"><button class="act" id="ex-qok">Подтвердить оценку</button></div>';
+      '<div class="btns"><button class="act" id="ex-qpass">✅ Ответил верно</button><button class="ghost" id="ex-qfail">❌ Нужно подтянуть</button><button class="ghost" id="ex-qok">По галочкам</button></div>';
     return;
   }
+  if (e.target.closest('#ex-qpass')) { finishExamItem(true, it.c.q, it.c.ans, 'Засчитано по самопроверке.'); return; }
+  if (e.target.closest('#ex-qfail')) { finishExamItem(false, it.c.q, it.c.ans, 'Отмечено на повторение.'); return; }
   if (e.target.closest('#ex-qok')) {
     const boxes = $$('#ex-kp input'), n = boxes.length, k = boxes.filter(b => b.checked).length;
     const ok = n ? (k / n >= 0.7) : true;
@@ -1622,7 +1639,10 @@ $('#ans').addEventListener('click', e => {
 });
 $('#ans').addEventListener('submit', e => { e.preventDefault(); if (SES && !SES.done && SES.kind === 'i') checkInput(); });
 $('#grades').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'override') return override(); if (b.dataset.g) grade(Number(b.dataset.g)); });
-$('#fb').addEventListener('change', e => { if (e.target.matches('#kp input')) oralScore(); });
+$('#fb').addEventListener('change', e => { if (e.target.matches('#kp input')) { SES.oralSpoken = false; oralScore(false); } });
+$('#fb').addEventListener('click', e => {
+  if (e.target.closest('#kp-all')) { SES.oralSpoken = false; $$('#kp input').forEach(b => { b.checked = true; }); oralScore(false); }
+});
 document.addEventListener('keydown', e => {
   if (!SES || SES.ended || $('#study').hidden || SES.waiting || e.altKey) return;
   if (!$('#theory').hidden) { if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); closeTheory(); } return; }
