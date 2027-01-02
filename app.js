@@ -62,7 +62,7 @@ const stOf = id => S.cards[id];
 const isNewSt = st => !st || st.s === 0;
 
 let SES = null, TIMER = 0, OTIMER = 0, OLEFT = 45;
-const UI = { len: S.set.sessMin, mode: 'lesson', thFilter: 'all', blCat: 'all', blChoice: true, qaCat: 'all', qaOpenAll: false, frMode: false };
+const UI = { len: S.set.sessMin, mode: 'lesson', thFilter: 'all', blCat: 'all', blChoice: true, qaCat: 'all', qaOpenAll: false, frMode: !!S.set.frMode };
 
 // ---------- озвучка FR (Web Speech API) и таймер 45 сек ----------
 let spkBtn = null;
@@ -262,6 +262,7 @@ function showHome() {
   else title = 'Сегодня: ' + plural(k.rev + k.learn, 'повторение', 'повторения', 'повторений') + ' и ' + plural(k.newAvail, 'новая', 'новые', 'новых');
   $('#h-title').textContent = title;
   $$('#lens .chip').forEach(b => b.classList.toggle('on', Number(b.dataset.len) === UI.len));
+  $$('#langs .chip').forEach(b => b.classList.toggle('on', (b.dataset.fr === '1') === !!UI.frMode));
   $$('#modes .chip').forEach(b => b.classList.toggle('on', b.dataset.mode === UI.mode));
   $('#mode-note').textContent = MODE_NOTE[UI.mode];
   const all = scan({ mods: ALL, lvls: S.set.lvls });
@@ -1037,13 +1038,14 @@ function refreshQuiet() {
 
 // ---------- события ----------
 $('#lens').addEventListener('click', e => { const b = e.target.closest('[data-len]'); if (!b) return; UI.len = Number(b.dataset.len); S.set.sessMin = UI.len; touchSet(); showHome(); });
+if ($('#langs')) $('#langs').addEventListener('click', e => { const b = e.target.closest('[data-fr]'); if (!b) return; UI.frMode = b.dataset.fr === '1'; S.set.frMode = UI.frMode; touchSet(); showHome(); toast(UI.frMode ? 'Включён французский режим для 12 главных модулей' : 'Включён русский режим + французская фраза после ответа'); });
 $('#modes').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (!b) return; UI.mode = b.dataset.mode; showHome(); });
 $('#modchips').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; const m = Number(b.dataset.m), s = S.set.mods; S.set.mods = s.includes(m) ? s.filter(x => x !== m) : s.concat(m); touchSet(); showHome(); });
 const setMods = list => { S.set.mods = list; touchSet(); showHome(); };
 $('#m-cv').onclick = () => { setMods(CV_MODS.slice()); toast('Выбран только мини-курс по твоему CV (2 модуля)'); };
 $('#m-job').onclick = () => { setMods(JOB_MODS.slice()); toast('Включены 12 приоритетных модулей для первой работы'); };
 function startCvMiniCourse(fr) {
-  UI.frMode = !!fr;
+  UI.frMode = !!fr; S.set.frMode = UI.frMode;
   S.set.mods = CV_MODS.slice(); touchSet();
   UI.mode = 'lesson'; location.hash = '#train';
   startSession('lesson', UI.len);
@@ -1051,10 +1053,10 @@ function startCvMiniCourse(fr) {
 $('#cv-go').onclick = () => startCvMiniCourse(false);
 if ($('#cv-go-fr')) $('#cv-go-fr').onclick = () => startCvMiniCourse(true);
 if ($('#c-lang')) $('#c-lang').onclick = () => {
-  UI.frMode = !UI.frMode;
+  UI.frMode = !UI.frMode; S.set.frMode = UI.frMode; touchSet();
   if (SES && SES.cur && SES.cur.fr) {
     if (!SES.done) show(SES.cur);
-    else { $('#c-lang').textContent = UI.frMode ? '🇷🇺 Перевести на RU' : '🇫🇷 Включить FR'; toast(UI.frMode ? 'Следующая карточка CV откроется на FR' : 'Следующая карточка CV откроется на RU'); }
+    else { $('#c-lang').textContent = UI.frMode ? '🇷🇺 Перевести на RU' : '🇫🇷 Включить FR'; toast(UI.frMode ? 'Следующая карточка откроется на FR' : 'Следующая карточка откроется на RU'); }
   }
 };
 $('#cv-open').onclick = () => { UI.thFilter = 'cv'; OPEN_TH.add(31); location.hash = '#theory'; renderTheoryList(); };
@@ -1088,6 +1090,13 @@ $('#th-filter-job').onclick = () => { UI.thFilter = 'job'; renderTheoryList(); }
 $('#th-filter-all').onclick = () => { UI.thFilter = 'all'; renderTheoryList(); };
 $('#th-start-cv').onclick = () => startCvMiniCourse(false);
 $('#th-start-job').onclick = () => {
+  UI.frMode = false; S.set.frMode = false;
+  S.set.mods = JOB_MODS.slice(); touchSet();
+  UI.mode = 'lesson'; location.hash = '#train';
+  startSession('lesson', UI.len);
+};
+if ($('#th-start-job-fr')) $('#th-start-job-fr').onclick = () => {
+  UI.frMode = true; S.set.frMode = true;
   S.set.mods = JOB_MODS.slice(); touchSet();
   UI.mode = 'lesson'; location.hash = '#train';
   startSession('lesson', UI.len);
@@ -1267,7 +1276,8 @@ $('#blitz-box').addEventListener('submit', e => {
 // ---------- экзамен: пробное интервью за 15 минут (10 разнотипных вопросов) ----------
 function pickOne(arr) { return arr.length ? arr[Math.floor(Math.random() * arr.length)] : null; }
 function buildExamItems() {
-  const pickCard = (mods, types) => pickOne(CARDS.filter(c => mods.includes(c.m) && types.includes(c.t) && !(stOf(c.id) && stOf(c.id).sus)));
+  const locCard = c => (UI.frMode && c && c.fr) ? Object.assign({}, c, c.fr) : c;
+  const pickCard = (mods, types) => locCard(pickOne(CARDS.filter(c => mods.includes(c.m) && types.includes(c.t) && !(stOf(c.id) && stOf(c.id).sus))));
   const items = [];
   const cCv = pickCard([31], ['m', 'i', 'x']);
   if (cCv) items.push({ kind: 'card', zone: 'Моё CV', fix: { t: 'blk', m: 31, b: cCv.blk || 0 }, c: cCv });
